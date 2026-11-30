@@ -17,12 +17,14 @@ import com.zzzlew.handler.HeartBeatHandler;
 import com.zzzlew.handler.MessageDispatcherHandler;
 import com.zzzlew.handler.messageHandler.OnlineStatusListHandler;
 import com.zzzlew.handler.QuitLoginHandler;
+import com.zzzlew.listener.BroadCastListener;
 import com.zzzlew.listener.MQMessageListener;
 import com.zzzlew.publish.MQMessagePublish;
 import com.zzzlew.result.MessageResult;
 import com.zzzlew.utils.ChannelManageUtil;
 import io.netty.channel.DefaultChannelId;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.codec.http.websocketx.CloseWebSocketFrame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,11 +63,11 @@ class PresenceDeliveryTest {
     }
 
     private void addChannel(EmbeddedChannel channel) {
-        addChannel(channel, LEGACY_DEVICE_ID);
+        addChannel(channel, DESKTOP_CLIENT);
     }
 
     private void addChannel(EmbeddedChannel channel, String deviceId) {
-        ChannelManageUtil.authenticate(channel, user, LEGACY_DEVICE_ID.equals(deviceId) ? null : deviceId,
+        ChannelManageUtil.authenticate(channel, user, deviceId,
                 "access-" + deviceId);
         ChannelManageUtil.register(channel);
     }
@@ -110,9 +112,10 @@ class PresenceDeliveryTest {
             HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
             when(redis.opsForHash()).thenReturn(hashes);
             when(hashes.multiGet(USER_CLUSTER_MAPPING_KEY, List.of("100")))
-                    .thenReturn(List.of(JSON.toJSONString(Map.of(LEGACY_DEVICE_ID,
+                    .thenReturn(List.of(JSON.toJSONString(Map.of(DESKTOP_CLIENT,
                             List.of(NettyConfig.NETTY_CLUSTER_ID, channel.id().asLongText())))));
-            when(redis.hasKey(LOGIN_USERINFO_ACCESSTOKEN_KEY + "access-" + LEGACY_DEVICE_ID)).thenReturn(true);
+            when(hashes.get(deviceTokenKey(user.getId(), DESKTOP_CLIENT), "connectionId"))
+                    .thenReturn(channel.id().asLongText());
             ExecutorService executor = mock(ExecutorService.class);
             doAnswer(invocation -> {
                 invocation.<Runnable>getArgument(0).run();
@@ -133,6 +136,7 @@ class PresenceDeliveryTest {
 
     @ParameterizedTest
     @ValueSource(ints = {9, 11})
+    @SuppressWarnings("unchecked")
     void clusterPresenceMustQueueWhileWriteBufferIsBusy(int type) {
         EmbeddedChannel channel = new EmbeddedChannel();
         try {
@@ -140,7 +144,10 @@ class PresenceDeliveryTest {
             channel.unsafe().outboundBuffer().setUserDefinedWritability(1, false);
             Message online = presence(type);
             StringRedisTemplate redis = mock(StringRedisTemplate.class);
-            when(redis.hasKey(LOGIN_USERINFO_ACCESSTOKEN_KEY + "access-" + LEGACY_DEVICE_ID)).thenReturn(true);
+            HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
+            when(redis.opsForHash()).thenReturn(hashes);
+            when(hashes.get(deviceTokenKey(user.getId(), DESKTOP_CLIENT), "connectionId"))
+                    .thenReturn(channel.id().asLongText());
             MQMessageListener listener = new MQMessageListener();
             ReflectionTestUtils.setField(listener, "stringRedisTemplate", redis);
             listener.handleClusterMessage(new ClusterMessageWrapper<>(online, 100L));
@@ -190,12 +197,12 @@ class PresenceDeliveryTest {
         EmbeddedChannel old = new EmbeddedChannel(DefaultChannelId.newInstance());
         EmbeddedChannel current = new EmbeddedChannel(DefaultChannelId.newInstance());
         try {
-            addChannel(old, "desktop_one");
-            addChannel(current, "desktop_one");
+            addChannel(old, DESKTOP_CLIENT);
+            addChannel(current, DESKTOP_CLIENT);
             StringRedisTemplate redis = mock(StringRedisTemplate.class);
             HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
             when(redis.opsForHash()).thenReturn(hashes);
-            String deviceKey = deviceTokenKey(user.getId(), "desktop_one");
+            String deviceKey = deviceTokenKey(user.getId(), DESKTOP_CLIENT);
             when(hashes.get(deviceKey, "connectionId")).thenReturn(old.id().asLongText());
             assertTrue(ChannelManageUtil.isCurrent(old, redis));
 
@@ -210,6 +217,35 @@ class PresenceDeliveryTest {
         } finally {
             old.finishAndReleaseAll();
             current.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void sessionReplacementClosesOnlyTheNamedConnection() {
+        EmbeddedChannel old = new EmbeddedChannel(DefaultChannelId.newInstance());
+        EmbeddedChannel desktop = new EmbeddedChannel(DefaultChannelId.newInstance());
+        EmbeddedChannel app = new EmbeddedChannel(DefaultChannelId.newInstance());
+        try {
+            addChannel(old, DESKTOP_CLIENT);
+            addChannel(desktop, DESKTOP_CLIENT);
+            addChannel(app, APP_CLIENT);
+            String notice = JSON.toJSONString(List.of(user.getId().toString(), old.id().asLongText()));
+            ReflectionTestUtils.invokeMethod(new BroadCastListener(), "closeReplacedConnection", notice);
+            old.runPendingTasks();
+            CloseWebSocketFrame closed = old.readOutbound();
+            assertNotNull(closed);
+            try {
+                assertEquals(4001, closed.statusCode());
+            } finally {
+                closed.release();
+            }
+            assertFalse(old.isActive());
+            assertTrue(desktop.isActive());
+            assertTrue(app.isActive());
+        } finally {
+            old.finishAndReleaseAll();
+            desktop.finishAndReleaseAll();
+            app.finishAndReleaseAll();
         }
     }
 
@@ -249,22 +285,18 @@ class PresenceDeliveryTest {
     void clusterDeviceUpdatesUseLiveRoutesAndDoNotNotifyOtherAccounts() throws Exception {
         EmbeddedChannel desktop = new EmbeddedChannel(DefaultChannelId.newInstance());
         try {
-            addChannel(desktop, "desktop_one");
+            addChannel(desktop, DESKTOP_CLIENT);
             StringRedisTemplate redis = mock(StringRedisTemplate.class);
             HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
             ValueOperations<String, String> values = mock(ValueOperations.class);
             when(redis.opsForHash()).thenReturn(hashes);
             when(redis.opsForValue()).thenReturn(values);
-            when(hashes.get(deviceTokenKey(user.getId(), "desktop_one"), "connectionId"))
+            when(hashes.get(deviceTokenKey(user.getId(), DESKTOP_CLIENT), "connectionId"))
                     .thenReturn(desktop.id().asLongText());
             when(hashes.get(USER_CLUSTER_MAPPING_KEY, "100")).thenReturn(JSON.toJSONString(Map.of(
-                    "desktop_one", List.of(NettyConfig.NETTY_CLUSTER_ID, desktop.id().asLongText()),
-                    "app_one", List.of("other-node", "first"),
-                    "app_two", List.of("other-node", "second"))));
-            when(values.multiGet(any())).thenAnswer(invocation ->
-                    invocation.<List<String>>getArgument(0).stream()
-                            .map(key -> key.endsWith(":first") ? null : "1")
-                            .toList());
+                    DESKTOP_CLIENT, List.of(NettyConfig.NETTY_CLUSTER_ID, desktop.id().asLongText()),
+                    APP_CLIENT, List.of("other-node", "app"))));
+            when(values.multiGet(any())).thenReturn(List.of("1", "1"));
 
             MQMessageListener listener = new MQMessageListener();
             ReflectionTestUtils.setField(listener, "stringRedisTemplate", redis);
@@ -344,7 +376,8 @@ class PresenceDeliveryTest {
         EmbeddedChannel channel = new EmbeddedChannel(handler);
         try {
             addChannel(channel);
-            when(redis.hasKey(LOGIN_USERINFO_ACCESSTOKEN_KEY + "access-" + LEGACY_DEVICE_ID)).thenReturn(true);
+            when(hashes.get(deviceTokenKey(user.getId(), DESKTOP_CLIENT), "connectionId"))
+                    .thenReturn(channel.id().asLongText());
             HeartRequestDTO heartbeat = new HeartRequestDTO();
             heartbeat.setSequenceId(37);
             channel.writeInbound(heartbeat);

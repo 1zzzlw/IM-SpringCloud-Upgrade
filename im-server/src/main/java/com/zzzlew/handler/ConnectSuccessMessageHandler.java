@@ -17,14 +17,14 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.RedissonClient;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.List;
 import java.util.Set;
 
-import static com.zzzlew.constant.RedisConstant.*;
+import static com.zzzlew.constant.RedisConstant.USER_FRIEND_LIST_KEY;
+import static com.zzzlew.constant.RedisConstant.USER_OFFLINE_MESSAGE_CONTENT_KEY;
 
 
 /**
@@ -37,7 +37,7 @@ import static com.zzzlew.constant.RedisConstant.*;
 @ChannelHandler.Sharable
 public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
 
-    private RedissonClient redissonClient;
+    // private RedissonClient redissonClient;
     private StringRedisTemplate stringRedisTemplate;
     private MQMessagePublish mqMessagePublish;
 
@@ -45,8 +45,8 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
     // 而不是由 Spring 管理的，并且 handler不能注入到spring 容器中，所以需要手动注入 StringRedisTemplate
     @Override
     public void handlerAdded(ChannelHandlerContext ctx) {
-        if (this.redissonClient == null && this.stringRedisTemplate == null) {
-            this.redissonClient = SpringUtil.getBean(RedissonClient.class);
+        if (this.stringRedisTemplate == null) {
+            // this.redissonClient = SpringUtil.getBean(RedissonClient.class);
             this.stringRedisTemplate = SpringUtil.getBean(StringRedisTemplate.class);
             this.mqMessagePublish = SpringUtil.getBean(MQMessagePublish.class);
         }
@@ -66,19 +66,27 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
     public void userEventTriggered(ChannelHandlerContext ctx, Object evt) {
         if (evt instanceof WebSocketServerProtocolHandler.HandshakeComplete) {
             log.info("ws协议正式搭建完成，通道成功开启，客户端 {} 握手完成！", ctx.channel().remoteAddress());
+            // 在Http请求校验token时就将用户信息存储上下文中了
             UserBaseDTO userInfo = ChannelManageUtil.getUser(ctx.channel());
             if (userInfo == null) {
+                log.info("用户信息上下文丢失");
                 ctx.close();
                 return;
             }
             Long userId = userInfo.getId();
+            // 确认凭据仍有效。如果 Access Token 已失效或被同端新登录替换，拒绝登记。
+            // 登记连接。记录该用户的 desktop 或 app 连接在哪个 Netty 节点，并写入在线状态和连接存活标记。同端重连会覆盖原来的路由。
+            // 返回登记结果。1 表示此前没有设备路由，Java 会检查离线消息并通知好友上线。0 表示已有路由，只更新设备在线状态。-1 表示凭据无效，Java 会关闭连接。
             Long first = DevicePresence.register(stringRedisTemplate, userId, ctx.channel());
             if (first == null || first < 0) {
                 ctx.close();
                 return;
             }
+
             ChannelManageUtil.register(ctx.channel());
+            // 通知电脑端该用户的手机端上线，或通知手机端该用户的电脑端上线
             DevicePresence.pushSnapshot(stringRedisTemplate, ctx.channel());
+
             if (first == 0) {
                 mqMessagePublish.sendToCluster(MessageResult.single(new DevicePresenceResponseVO(), userId));
                 return;

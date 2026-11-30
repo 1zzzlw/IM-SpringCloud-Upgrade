@@ -8,12 +8,11 @@ package com.zzzlew.constant;
  */
 public class RedisConstant {
 
-    public static final String LOGIN_USER_TOKEN_LIST_KEY = "login:user:tokenList:";
-    public static final Long LOGIN_USER_TOKEN_LIST_KEY_TTL = 36000L;
+    public static final Long LOGIN_SLOT_TTL = 36000L;
     public static final String DEVICE_ID_HEADER = "X-Device-Id";
     public static final String DEVICE_ID_CLAIM = "deviceId";
-    public static final String LEGACY_DEVICE_ID = "legacy";
-    // 沿用 Redis 键前缀，已有设备可以继续使用原来的 Token。
+    public static final String DESKTOP_CLIENT = "desktop";
+    public static final String APP_CLIENT = "app";
     private static final String LOGIN_DEVICE_TOKEN_KEY = "login:user:session:";
 
     public static String deviceTokenKey(Long userId, String deviceId) {
@@ -51,6 +50,7 @@ public class RedisConstant {
 
     public static final String SYSTEM_MESSAGE_BROADCAST = "system:message:broadcast";
 
+    public static final String SESSION_REPLACED_CHANNEL_PREFIX = "im:session:replaced:";
     public static final String USER_CLUSTER_MAPPING_KEY = "netty:websocket:cluster:info";
     public static final String USER_CONNECTION_MAPPING_KEY = "netty:websocket:connection:info";
 

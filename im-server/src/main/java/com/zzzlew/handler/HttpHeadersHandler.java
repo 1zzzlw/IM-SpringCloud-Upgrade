@@ -38,18 +38,23 @@ public class HttpHeadersHandler extends ChannelInboundHandlerAdapter {
                 Environment env = SpringUtil.getBean(Environment.class);
                 Claims claims = token == null ? null : JwtUtil.parseJWT(env.getProperty("jwt.accessToken.secret"), token);
                 if (claims == null || claims.get(JwtClaimsConstant.USER_ID) == null) {
+                    log.info("token 信息异常");
                     request.release();
                     ctx.close();
                     return;
                 }
                 UserBaseDTO user = BeanUtil.copyProperties(claims, UserBaseDTO.class);
                 String deviceId = claims.get(DEVICE_ID_CLAIM, String.class);
+
                 String accessKey = LOGIN_USERINFO_ACCESSTOKEN_KEY + token;
-                if (!Boolean.TRUE.equals(SpringUtil.getBean(StringRedisTemplate.class).hasKey(accessKey))) {
+                // 校验 token
+                if (deviceId == null || !Boolean.TRUE.equals(SpringUtil.getBean(StringRedisTemplate.class).hasKey(accessKey))) {
+                    log.info("token 信息异常");
                     request.release();
                     ctx.close();
                     return;
                 }
+                // 把认证通过的用户信息绑定到当前 Netty 连接，绑定Channel、用户和用户登录的设备Id
                 ChannelManageUtil.authenticate(ctx.channel(), user, deviceId, token);
                 ctx.fireChannelRead(msg);
             } catch (Exception e) {

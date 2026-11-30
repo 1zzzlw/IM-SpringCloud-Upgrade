@@ -120,8 +120,10 @@ public class MQMessagePublish {
                     boolean scheduled = false;
                     for (var node : nodes.entrySet()) {
                         if (NettyConfig.NETTY_CLUSTER_ID.equals(node.getKey())) {
+                            // 本地直发
                             scheduled |= deliverLocally(receiver, message, node.getValue());
                         } else {
+                            // 发送MQ路由到对方集群
                             sendToNode(node.getKey(), receiver, message, node.getValue());
                             scheduled = true;
                         }

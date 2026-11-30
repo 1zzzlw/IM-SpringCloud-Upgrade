@@ -22,6 +22,7 @@ import io.netty.handler.timeout.IdleStateHandler;
 import io.netty.util.concurrent.Future;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import com.zzzlew.listener.BroadCastListener;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
@@ -53,6 +54,8 @@ public class NettyWebSocketServer {
     @Resource
     private RabbitAdmin rabbitAdmin;
     @Resource
+    private BroadCastListener broadCastListener;
+    @Resource
     @Qualifier("imTopicExchange")
     private TopicExchange imTopicExchange;
 
@@ -64,6 +67,7 @@ public class NettyWebSocketServer {
 
         // 初始化MQ消息队列
         initNettyRabbitMQ();
+        broadCastListener.listenForSessionReplacement(NETTY_CLUSTER_ID);
         // 启动服务
         run();
         log.info("Netty服务器启动成功，端口：{}", NETTY_PORT);
@@ -124,10 +128,10 @@ public class NettyWebSocketServer {
                 // 连续 90 秒没有读到完整的应用层消息时触发 READER_IDLE。
                 pipeline.addLast(new IdleStateHandler(CONNECTION_IDLE_SECONDS, 0, 0, TimeUnit.SECONDS));
                 pipeline.addLast(new HeartBeatHandler());
-                // 消息分发处理器，用于分发消息到不同的处理器
-                pipeline.addLast(new MessageDispatcherHandler());
                 // 连接成功处理器，用于处理连接成功事件，此时用户上线
                 pipeline.addLast(new ConnectSuccessMessageHandler());
+                // 消息分发处理器，用于分发消息到不同的处理器
+                pipeline.addLast(new MessageDispatcherHandler());
                 // 退出登录处理器，用于处理退出登录请求
                 pipeline.addLast(new QuitLoginHandler());
             }

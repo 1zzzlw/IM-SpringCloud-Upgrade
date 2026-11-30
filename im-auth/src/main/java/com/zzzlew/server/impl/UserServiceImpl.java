@@ -174,7 +174,7 @@ public class UserServiceImpl implements UserService {
         // 构建用户信息对象
         UserInfoVO userInfoVO = UserInfoVO.builder().id(userInfo.getId()).username(userInfo.getUsername()).avatar(userInfo.getAvatar()).account(userInfo.getAccount()).phone(userInfo.getPhone()).gender(userInfo.getGender()).build();
 
-        return completeLogin(userInfoVO, normalizeDevice(deviceId), "", deviceId == null, response);
+        return completeLogin(userInfoVO, deviceId, "", response);
     }
 
     private void storeFriendListId(Long userId) {
@@ -238,7 +238,6 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserAuth register(UserRegisterDTO userRegisterDTO, MultipartFile avatarFile, String deviceId, HttpServletResponse response) {
-        String normalizedDeviceId = normalizeDevice(deviceId);
         // 随机生成一个不会重复的账号
         long timestamp = System.currentTimeMillis();
         String randomStr = RandomUtil.randomString(4);
@@ -279,7 +278,7 @@ public class UserServiceImpl implements UserService {
         log.info("主要用户信息：{}", userAuth);
         // 生成并存储用户登录信息在redis中
         TokenResult tokenResult = generateAndStoreWithUpdateToken(
-                userInfoVO, normalizedDeviceId, "", deviceId == null, true);
+                userInfoVO, deviceId, "", true);
 
         response.setHeader("Authorization", "Bearer " + tokenResult.getAccessToken());
         response.setHeader("refreshtoken", tokenResult.getRefreshToken());
@@ -328,25 +327,20 @@ public class UserServiceImpl implements UserService {
      */
     @Override
     public UserInfoVO pendingLogin(String token, Long userId, String deviceId, HttpServletResponse response) {
-        if (userId == null) throw expiredToken();
+        if (userId == null) throw new TokenExpiredException();
         Claims claims = refreshClaims(token, userId);
-        String boundDevice = claims.get(DEVICE_ID_CLAIM, String.class);
-        String requestedDevice = normalizeDevice(deviceId);
-        if (boundDevice != null && deviceId != null && !boundDevice.equals(requestedDevice)) {
-            throw expiredToken();
-        }
-        String loginDevice = boundDevice == null ? requestedDevice : boundDevice;
+        String slot = claimedSlot(claims, deviceId);
         UserAuth userAuth = userMapper.selectUserInfoById(userId);
-        if (userAuth == null) throw new TokenExpiredException(MessageConstant.TOKEN_EXPIRED);
+        if (userAuth == null) throw new TokenExpiredException();
 
         // 构建用户信息对象
         UserInfoVO userInfoVO = UserInfoVO.builder().id(userAuth.getUserId()).username(userAuth.getUsername()).avatar(userAuth.getAvatar()).account(userAuth.getAccount()).phone(userAuth.getPhone()).gender(userAuth.getGender()).build();
 
-        return completeLogin(userInfoVO, loginDevice, token, boundDevice == null, response);
+        return completeLogin(userInfoVO, slot, token, response);
     }
 
     private UserInfoVO completeLogin(UserInfoVO profile, String deviceId, String expectedRefresh,
-                                     boolean legacy, HttpServletResponse response) {
+                                     HttpServletResponse response) {
         UserHolder.save(BeanUtil.copyProperties(profile, UserBaseDTO.class));
         try {
             storeFriendListId(profile.getId());
@@ -354,7 +348,7 @@ public class UserServiceImpl implements UserService {
             UserHolder.removeUser();
         }
         // 外部依赖准备完成后再轮换凭据，失败时可用旧凭据重试。
-        TokenResult tokens = generateAndStoreWithUpdateToken(profile, deviceId, expectedRefresh, legacy, true);
+        TokenResult tokens = generateAndStoreWithUpdateToken(profile, deviceId, expectedRefresh, true);
         response.setHeader("Authorization", "Bearer " + tokens.getAccessToken());
         response.setHeader("refreshtoken", tokens.getRefreshToken());
         return profile;
@@ -362,45 +356,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void refreshToken(String token, Long userId, String deviceId, HttpServletResponse response) {
-        // Map<String, Object> claims = new HashMap<>();
-        // claims.put(JwtClaimsConstant.USER_ID, userId);
-        // String newToken = JwtUtil.createJWT(jwtproperties.getAccessSecretKey(), jwtproperties.getAccessExpiration(),
-        //         claims);
-        //
-        // String userKey = LOGIN_USER_TOKEN_LIST_KEY + userId;
-        // // 通过用户id拿到redis中的旧token
-        // Set<String> okdTokens = stringRedisTemplate.opsForSet().members(userKey);
-        // // 检查是否存在旧token
-        // if (okdTokens != null && !okdTokens.isEmpty()) {
-        //     for (String oldToken : okdTokens) {
-        //         // 遍历旧token列表，看哪个token作为键在redis缓存中有用户信息
-        //         String oldTokenKey = LOGIN_USERINFO_ACCESSTOKEN_KEY + oldToken;
-        //         Map<Object, Object> userMap = stringRedisTemplate.opsForHash().entries(oldTokenKey);
-        //
-        //         if (!userMap.isEmpty()) {
-        //             // 用户信息不为空，此时这个oldToken中就是上一次使用的token
-        //             String newTokenKey = LOGIN_USERINFO_ACCESSTOKEN_KEY + newToken;
-        //             stringRedisTemplate.opsForHash().putAll(newTokenKey, userMap);
-        //             // 设置过期时间
-        //             stringRedisTemplate.expire(newTokenKey, LOGIN_USERINFO_ACCESSTOKEN_KEY_TTL, TimeUnit.MINUTES);
-        //             // 删除旧token对应的用户信息
-        //             stringRedisTemplate.delete(oldTokenKey);
-        //         }
-        //     }
-        // }
-        // // 清空旧的token集合
-        // stringRedisTemplate.delete(userKey);
-        //
-        // // 4. 添加新token到用户token集合
-        // stringRedisTemplate.opsForSet().add(userKey, newToken);
-        // stringRedisTemplate.expire(userKey, LOGIN_USER_TOKEN_LIST_KEY_TTL, TimeUnit.MINUTES);
         Claims claims = refreshClaims(token, userId);
         UserBaseDTO user = UserHolder.getUser();
-        if (user == null || !userId.equals(user.getId())) throw expiredToken();
+        if (user == null || !userId.equals(user.getId())) throw new TokenExpiredException();
         UserInfoVO profile = BeanUtil.copyProperties(user, UserInfoVO.class);
-        String boundDevice = claims.get(DEVICE_ID_CLAIM, String.class);
-        String refreshDevice = normalizeDevice(boundDevice == null ? deviceId : boundDevice);
-        TokenResult tokens = generateAndStoreWithUpdateToken(profile, refreshDevice, token, boundDevice == null, false);
+        String slot = claimedSlot(claims, deviceId);
+        TokenResult tokens = generateAndStoreWithUpdateToken(profile, slot, token, false);
         response.setHeader("Authorization", "Bearer " + tokens.getAccessToken());
         response.setHeader("refreshtoken", tokens.getRefreshToken());
     }
@@ -409,9 +370,7 @@ public class UserServiceImpl implements UserService {
     public void logout(String token) {
         Claims claims = refreshClaims(token, null);
         Long userId = Long.valueOf(claims.get(JwtClaimsConstant.USER_ID).toString());
-        String deviceId = claims.get(DEVICE_ID_CLAIM, String.class);
-        updateDeviceTokens(userId, normalizeDevice(deviceId), token, deviceId == null,
-                "", "", "", false);
+        updateDeviceTokens(userId, claimedSlot(claims, null), token, "", "", "", false);
     }
 
     private Claims refreshClaims(String token, Long userId) {
@@ -419,24 +378,20 @@ public class UserServiceImpl implements UserService {
         try {
             claims = JwtUtil.parseJWT(jwtproperties.getFreshSecretKey(), token);
         } catch (Exception exception) {
-            throw expiredToken();
+            throw new TokenExpiredException();
         }
-        if (claims == null || claims.get(JwtClaimsConstant.USER_ID) == null) throw expiredToken();
+        if (claims == null || claims.get(JwtClaimsConstant.USER_ID) == null) throw new TokenExpiredException();
         String subject = claims.get(JwtClaimsConstant.USER_ID).toString();
-        if (userId != null && !subject.equals(userId.toString())) throw expiredToken();
+        if (userId != null && !subject.equals(userId.toString())) throw new TokenExpiredException();
         Map<Object, Object> cached = stringRedisTemplate.opsForHash().entries(LOGIN_USERINFO_REFRESHTOKEN_KEY + token);
-        if (!subject.equals(cached.get("id"))) throw expiredToken();
+        if (!subject.equals(cached.get("id"))) throw new TokenExpiredException();
         return claims;
     }
 
-    private TokenExpiredException expiredToken() {
-        return new TokenExpiredException(MessageConstant.TOKEN_EXPIRED);
-    }
-
-    private String normalizeDevice(String deviceId) {
-        if (deviceId == null) return LEGACY_DEVICE_ID;
-        if (!deviceId.matches("[a-zA-Z0-9_-]{1,64}")) throw expiredToken();
-        return deviceId;
+    private String claimedSlot(Claims claims, String requestedSlot) {
+        String slot = claims.get(DEVICE_ID_CLAIM, String.class);
+        if (slot == null || (requestedSlot != null && !slot.equals(requestedSlot))) throw new TokenExpiredException();
+        return slot;
     }
 
     @Override
@@ -469,72 +424,8 @@ public class UserServiceImpl implements UserService {
         return userSearchVO;
     }
 
-    // public TokenResult generateAndStoreWithUpdateToken(UserInfoVO userInfoVO) {
-    //     // 生成短期token和长期token设置在响应头中
-    //     Map<String, Object> claims = new HashMap<>();
-    //     Long userId = userInfoVO.getId();
-    //     log.info("当前登录用户id：{}", userId);
-    //     claims.put(JwtClaimsConstant.USER_ID, userId);
-    //     // 生成长期token
-    //     String refreshToken =
-    //             jwtUtil.createJWT(jwtproperties.getFreshSecretKey(), jwtproperties.getRefreshExpiration(), claims);
-    //     // 生成短期token
-    //     String accessToken =
-    //             jwtUtil.createJWT(jwtproperties.getAccessSecretKey(), jwtproperties.getAccessExpiration(), claims);
-    //
-    //     String userKey = LOGIN_USER_TOKEN_LIST_KEY + userId;
-    //
-    //     // 首先检查该用户id下是否有已登录的短期token数据集合，这里就是检测是否是第一次登录，或者是否在很久没有登录，登录信息过期了
-    //     Set<String> oldTokens = stringRedisTemplate.opsForSet().members(userKey);
-    //
-    //     // TODO 后期用上lua脚本处理这里吧，感觉还是有问题，旧的token还是清理不干净
-    //
-    //     // 如果不为空，需要考虑之前的用户信息是否需要清空，因为token不一样会导致垃圾数据堆积
-    //     if (oldTokens != null && !oldTokens.isEmpty()) {
-    //         // 将旧Token转换为对应的用户信息key集合
-    //         // 遍历删除可能影响效率，考虑批量删除，一次删除多个token对应的用户信息
-    //         Collection<String> oldTokenInfoKeys =
-    //                 oldTokens.stream().map(oldToken -> LOGIN_USERINFO_KEY + oldToken).collect(Collectors.toList());
-    //         Collection<String> oldRefreshTokenInfoKeys = oldTokens.stream()
-    //                 .map(oldToken -> LOGIN_USERINFO_REFRESHTOKEN_KEY + oldToken).collect(Collectors.toList());
-    //         // 批量删除
-    //         stringRedisTemplate.delete(oldTokenInfoKeys);
-    //         stringRedisTemplate.delete(oldRefreshTokenInfoKeys);
-    //         // 再删除这个Set集合本身
-    //         stringRedisTemplate.delete(userKey);
-    //     }
-    //
-    //     // 存储userId为键的所有用户的token信息
-    //     stringRedisTemplate.opsForSet().add(userKey, accessToken);
-    //     stringRedisTemplate.opsForSet().add(userKey, refreshToken);
-    //     // 设置有效期
-    //     stringRedisTemplate.expire(userKey, LOGIN_USER_TOKEN_LIST_KEY_TTL, TimeUnit.MINUTES);
-    //
-    //     log.info("存储用户信息：{}", userInfoVO);
-    //     // 将用户信息转为map集合
-    //     Map<String, Object> map = BeanUtil.beanToMap(userInfoVO, new HashMap<>(), CopyOptions.create()
-    //             .setIgnoreNullValue(true).setFieldValueEditor((fieldName, fieldValue) -> fieldValue.toString()));
-    //
-    //     // redis中键的格式为：login:user:token
-    //     String tokenKey = LOGIN_USERINFO_KEY + accessToken;
-    //     String refreshTokenKey = LOGIN_USERINFO_REFRESHTOKEN_KEY + refreshToken;
-    //     // 将用户信息存储到redis中
-    //     stringRedisTemplate.opsForHash().putAll(tokenKey, map);
-    //     // 设置有效期
-    //     stringRedisTemplate.expire(tokenKey, LOGIN_USERINFO_KEY_TTL, TimeUnit.MINUTES);
-    //
-    //     stringRedisTemplate.opsForHash().putAll(refreshTokenKey, map);
-    //     stringRedisTemplate.expire(refreshTokenKey, LOGIN_USERINFO_REFRESHTOKEN_KEY_TTL, TimeUnit.MINUTES);
-    //
-    //     TokenResult tokenResult = new TokenResult();
-    //     tokenResult.setAccessToken(accessToken);
-    //     tokenResult.setRefreshToken(refreshToken);
-    //
-    //     return tokenResult;
-    // }
-
     private TokenResult generateAndStoreWithUpdateToken(UserInfoVO userInfoVO, String deviceId, String expectedRefresh,
-                                                        boolean legacy, boolean replaceConnection) {
+                                                        boolean replaceConnection) {
         Map<String, Object> claims = new HashMap<>();
         Long userId = userInfoVO.getId();
         claims.put(JwtClaimsConstant.USER_ID, userId);
@@ -550,7 +441,7 @@ public class UserServiceImpl implements UserService {
         // 生成短期token
         String accessToken = JwtUtil.createJWT(jwtproperties.getAccessSecretKey(), jwtproperties.getAccessExpiration(), claims);
 
-        updateDeviceTokens(userId, deviceId, expectedRefresh, legacy, accessToken, refreshToken,
+        updateDeviceTokens(userId, deviceId, expectedRefresh, accessToken, refreshToken,
                 JSON.toJSONString(userInfoVO), replaceConnection);
 
         TokenResult tokenResult = new TokenResult();
@@ -559,16 +450,16 @@ public class UserServiceImpl implements UserService {
         return tokenResult;
     }
 
-    private void updateDeviceTokens(Long userId, String deviceId, String expectedRefresh, boolean legacy,
+    private void updateDeviceTokens(Long userId, String deviceId, String expectedRefresh,
                                     String access, String refresh, String profile, boolean replaceConnection) {
         List<String> keys = List.of(deviceTokenKey(userId, deviceId),
                 LOGIN_USERINFO_ACCESSTOKEN_KEY + access, LOGIN_USERINFO_REFRESHTOKEN_KEY + refresh,
-                LOGIN_USER_TOKEN_LIST_KEY + userId, LOGIN_USERINFO_REFRESHTOKEN_KEY + expectedRefresh);
+                LOGIN_USERINFO_REFRESHTOKEN_KEY + expectedRefresh);
         Long result = stringRedisTemplate.execute(tokenAtomicScript, keys, access, refresh,
-                LOGIN_USER_TOKEN_LIST_KEY_TTL.toString(), LOGIN_USERINFO_ACCESSTOKEN_KEY_TTL.toString(),
+                LOGIN_SLOT_TTL.toString(), LOGIN_USERINFO_ACCESSTOKEN_KEY_TTL.toString(),
                 LOGIN_USERINFO_REFRESHTOKEN_KEY_TTL.toString(), profile, deviceId,
-                replaceConnection ? "1" : "0", expectedRefresh, legacy ? "1" : "0");
-        if (Long.valueOf(0).equals(result)) throw expiredToken();
+                replaceConnection ? "1" : "0", expectedRefresh, SESSION_REPLACED_CHANNEL_PREFIX, userId.toString());
+        if (Long.valueOf(0).equals(result)) throw new TokenExpiredException();
         if (!Long.valueOf(1).equals(result)) throw new TokenGenerateException("Token生成与存储失败");
     }
 

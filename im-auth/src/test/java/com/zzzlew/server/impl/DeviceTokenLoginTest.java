@@ -61,7 +61,7 @@ class DeviceTokenLoginTest {
     }
 
     private String token(long userId, long duration) {
-        return JwtUtil.createJWT(secret, duration, new HashMap<>(Map.of(JwtClaimsConstant.USER_ID, userId)));
+        return JwtUtil.createJWT(secret, duration, new HashMap<>(Map.of(JwtClaimsConstant.USER_ID, userId, DEVICE_ID_CLAIM, DESKTOP_CLIENT)));
     }
 
     @Test
@@ -91,9 +91,9 @@ class DeviceTokenLoginTest {
     @Test
     void rejectsQuickLoginForAnotherDeviceBeforeReadingProfile() {
         String token = JwtUtil.createJWT(secret, 60000, new HashMap<>(Map.of(
-                JwtClaimsConstant.USER_ID, 1L, DEVICE_ID_CLAIM, "app_one")));
+                JwtClaimsConstant.USER_ID, 1L, DEVICE_ID_CLAIM, APP_CLIENT)));
         when(hashes.entries(LOGIN_USERINFO_REFRESHTOKEN_KEY + token)).thenReturn(Map.of("id", "1"));
-        assertThrows(TokenExpiredException.class, () -> service.pendingLogin(token, 1L, "desktop_one", response));
+        assertThrows(TokenExpiredException.class, () -> service.pendingLogin(token, 1L, DESKTOP_CLIENT, response));
         verifyNoInteractions(mapper);
     }
 
@@ -113,7 +113,7 @@ class DeviceTokenLoginTest {
         String rotated = response.getHeader("refreshtoken");
         assertNotEquals(token, rotated);
         var claims = JwtUtil.parseJWT(secret, rotated);
-        assertEquals(LEGACY_DEVICE_ID, claims.get(DEVICE_ID_CLAIM));
+        assertEquals(DESKTOP_CLIENT, claims.get(DEVICE_ID_CLAIM));
         assertNull(claims.get("sessionId"));
         ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
         verify(redis).execute(any(RedisScript.class), anyList(), arguments.capture());
@@ -123,24 +123,23 @@ class DeviceTokenLoginTest {
     @Test
     void regularRefreshPreservesTheDeviceConnection() {
         String token = JwtUtil.createJWT(secret, 60000, new HashMap<>(Map.of(
-                JwtClaimsConstant.USER_ID, 1L, DEVICE_ID_CLAIM, "desktop_one")));
+                JwtClaimsConstant.USER_ID, 1L, DEVICE_ID_CLAIM, DESKTOP_CLIENT)));
         when(hashes.entries(LOGIN_USERINFO_REFRESHTOKEN_KEY + token)).thenReturn(Map.of("id", "1"));
         UserBaseDTO user = new UserBaseDTO();
         user.setId(1L);
         UserHolder.save(user);
         try {
-            service.refreshToken(token, 1L, "desktop_one", response);
+            service.refreshToken(token, 1L, DESKTOP_CLIENT, response);
         } finally {
             UserHolder.removeUser();
         }
 
         var claims = JwtUtil.parseJWT(secret, response.getHeader("refreshtoken"));
-        assertEquals("desktop_one", claims.get(DEVICE_ID_CLAIM));
+        assertEquals(DESKTOP_CLIENT, claims.get(DEVICE_ID_CLAIM));
         assertNull(claims.get("sessionId"));
         ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
         verify(redis).execute(any(RedisScript.class), anyList(), arguments.capture());
         assertEquals("0", arguments.getValue()[7]);
         assertEquals(token, arguments.getValue()[8]);
-        assertEquals("0", arguments.getValue()[9]);
     }
 }

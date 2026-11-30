@@ -6,7 +6,6 @@ import com.zzzlew.domain.dto.UserLoginDTO;
 import com.zzzlew.domain.dto.UserRegisterDTO;
 import com.zzzlew.domain.dto.UserProfileUpdateDTO;
 import com.zzzlew.domain.dto.PendingLoginDTO;
-import com.zzzlew.exception.TokenExpiredException;
 import com.zzzlew.domain.vo.UserProfileVO;
 import com.zzzlew.domain.entity.UserAuth;
 import com.zzzlew.domain.vo.UserInfoVO;
@@ -20,7 +19,6 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -39,6 +37,7 @@ import static com.zzzlew.constant.RedisConstant.DEVICE_ID_HEADER;
 @RequestMapping("/user")
 @Tag(name = "用户模块")
 public class UserController {
+    public enum ClientSlot { desktop, app }
 
     @Resource
     private UserService userService;
@@ -65,10 +64,10 @@ public class UserController {
     @PostMapping("/login")
     @UrlLimit(keyType = LimitKeyType.IP)
     public Result<UserInfoVO> login(@RequestBody UserLoginDTO userLoginDTO,
-                                    @RequestHeader(value = DEVICE_ID_HEADER, required = false) String deviceId,
+                                    @RequestHeader(DEVICE_ID_HEADER) ClientSlot slot,
                                     HttpServletResponse response) {
         log.info("账号正在登录：{}", userLoginDTO.getAccount());
-        UserInfoVO userInfoVO = userService.login(userLoginDTO, deviceId, response);
+        UserInfoVO userInfoVO = userService.login(userLoginDTO, slot.name(), response);
         log.info("登录成功，当前登录用户信息：{}", userInfoVO);
         return Result.success(userInfoVO);
     }
@@ -100,12 +99,6 @@ public class UserController {
         return Result.success(userService.pendingLogin(rawToken(token), body.getUserId(), deviceId, response));
     }
 
-    @ExceptionHandler(TokenExpiredException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public Result<String> invalidToken(TokenExpiredException exception) {
-        return Result.error(exception.getMessage());
-    }
-
     /**
      * 用户注册
      *
@@ -115,10 +108,10 @@ public class UserController {
     @Operation(summary = "用户注册")
     @PostMapping("/register")
     public Result<UserAuth> register(UserRegisterDTO userRegisterDTO, @RequestParam(value = "avatarFile") MultipartFile avatarFile,
-                                     @RequestHeader(value = DEVICE_ID_HEADER, required = false) String deviceId,
+                                     @RequestHeader(DEVICE_ID_HEADER) ClientSlot slot,
                                      HttpServletResponse response) {
         log.info("注册用户信息为 {}，头像信息为 {}", userRegisterDTO, avatarFile);
-        UserAuth userAuth = userService.register(userRegisterDTO, avatarFile, deviceId, response);
+        UserAuth userAuth = userService.register(userRegisterDTO, avatarFile, slot.name(), response);
         return Result.success(userAuth);
     }
 

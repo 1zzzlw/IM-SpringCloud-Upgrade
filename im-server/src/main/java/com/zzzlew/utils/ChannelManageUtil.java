@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static com.zzzlew.constant.RedisConstant.LOGIN_USERINFO_ACCESSTOKEN_KEY;
 import static com.zzzlew.constant.RedisConstant.deviceTokenKey;
 
 public class ChannelManageUtil {
@@ -67,10 +66,8 @@ public class ChannelManageUtil {
     public static boolean isCurrent(Channel channel, StringRedisTemplate redis) {
         if (!channel.isActive() || !Boolean.TRUE.equals(channel.attr(REGISTERED).get())) return false;
         String deviceId = getDeviceId(channel);
-        String accessToken = getAccessToken(channel);
         UserBaseDTO user = getUser(channel);
         if (user == null) return false;
-        if (deviceId == null) return Boolean.TRUE.equals(redis.hasKey(LOGIN_USERINFO_ACCESSTOKEN_KEY + accessToken));
         Object current = redis.opsForHash().get(deviceTokenKey(user.getId(), deviceId), "connectionId");
         return channel.id().asLongText().equals(current);
     }

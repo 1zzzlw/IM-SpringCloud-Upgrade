@@ -25,8 +25,7 @@ import static com.zzzlew.constant.RedisConstant.*;
 public class DevicePresence {
     public static final int CONNECTION_IDLE_SECONDS = 90;
     private static final String CONNECTION_KEY_PREFIX = "im:device:presence:";
-    private static final AttributeKey<DevicePresenceResponseVO> LAST_SNAPSHOT =
-            AttributeKey.valueOf("im.devicePresence");
+    private static final AttributeKey<DevicePresenceResponseVO> LAST_SNAPSHOT = AttributeKey.valueOf("im.devicePresence");
     private static final DefaultRedisScript<Long> REGISTER = script("register_device_presence.lua");
     private static final DefaultRedisScript<Long> REMOVE = script("remove_device_presence.lua");
 
@@ -43,26 +42,15 @@ public class DevicePresence {
 
     public static Long register(StringRedisTemplate redis, Long userId, Channel channel) {
         String deviceId = ChannelManageUtil.getDeviceId(channel);
-        String routeDeviceId = deviceId == null ? LEGACY_DEVICE_ID : deviceId;
         String accessToken = ChannelManageUtil.getAccessToken(channel);
         String connectionId = channel.id().asLongText();
-        return redis.execute(REGISTER,
-                List.of(USER_ONLINE_STATUS_KEY, USER_CLUSTER_MAPPING_KEY, LOGIN_USERINFO_ACCESSTOKEN_KEY + accessToken,
-                        deviceTokenKey(userId, routeDeviceId),
-                        CONNECTION_KEY_PREFIX + connectionId),
-                userId.toString(), routeDeviceId, NETTY_CLUSTER_ID, connectionId,
-                USER_ONLINE_STATUS_KEY_TTL.toString(), deviceId == null ? "" : accessToken,
-                String.valueOf(CONNECTION_IDLE_SECONDS));
+        return redis.execute(REGISTER, List.of(USER_ONLINE_STATUS_KEY, USER_CLUSTER_MAPPING_KEY, LOGIN_USERINFO_ACCESSTOKEN_KEY + accessToken, deviceTokenKey(userId, deviceId), CONNECTION_KEY_PREFIX + connectionId), userId.toString(), deviceId, NETTY_CLUSTER_ID, connectionId, USER_ONLINE_STATUS_KEY_TTL.toString(), accessToken, String.valueOf(CONNECTION_IDLE_SECONDS));
     }
 
     public static Disconnect remove(StringRedisTemplate redis, Long userId, String deviceId, Channel channel) {
-        String routeDeviceId = deviceId == null ? LEGACY_DEVICE_ID : deviceId;
         String connectionId = channel.id().asLongText();
         String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        Long removed = redis.execute(REMOVE,
-                List.of(USER_ONLINE_STATUS_KEY, USER_CLUSTER_MAPPING_KEY, USER_OFFLINE_INFO_KEY,
-                        CONNECTION_KEY_PREFIX + connectionId),
-                userId.toString(), routeDeviceId, connectionId, time);
+        Long removed = redis.execute(REMOVE, List.of(USER_ONLINE_STATUS_KEY, USER_CLUSTER_MAPPING_KEY, USER_OFFLINE_INFO_KEY, CONNECTION_KEY_PREFIX + connectionId), userId.toString(), deviceId, connectionId, time);
         if (Long.valueOf(1).equals(removed)) return Disconnect.LAST_DEVICE;
         if (Long.valueOf(2).equals(removed)) return Disconnect.OTHER_DEVICES_REMAIN;
         return Disconnect.STALE;
@@ -70,8 +58,7 @@ public class DevicePresence {
 
     public static void onHeartbeat(StringRedisTemplate redis, Channel channel) {
         try {
-            redis.opsForValue().set(CONNECTION_KEY_PREFIX + channel.id().asLongText(), "1",
-                    Duration.ofSeconds(CONNECTION_IDLE_SECONDS));
+            redis.opsForValue().set(CONNECTION_KEY_PREFIX + channel.id().asLongText(), "1", Duration.ofSeconds(CONNECTION_IDLE_SECONDS));
             pushSnapshot(redis, channel);
         } catch (RuntimeException e) {
             log.warn("更新设备在线状态失败", e);
@@ -102,18 +89,14 @@ public class DevicePresence {
         Object encodedRoutes = redis.opsForHash().get(USER_CLUSTER_MAPPING_KEY, userId.toString());
         if (encodedRoutes == null || !encodedRoutes.toString().startsWith("{")) return snapshot;
         JSONObject routes = JSON.parseObject(encodedRoutes.toString());
-        List<String> devices = routes.keySet().stream()
-                .filter(id -> id.startsWith("desktop_") || id.startsWith("app_"))
-                .toList();
+        List<String> devices = List.of(DESKTOP_CLIENT, APP_CLIENT).stream().filter(routes::containsKey).toList();
         if (devices.isEmpty()) return snapshot;
 
-        List<String> keys = devices.stream()
-                .map(id -> CONNECTION_KEY_PREFIX + routes.getJSONArray(id).getString(1))
-                .toList();
+        List<String> keys = devices.stream().map(id -> CONNECTION_KEY_PREFIX + routes.getJSONArray(id).getString(1)).toList();
         List<String> live = redis.opsForValue().multiGet(keys);
         for (int i = 0; i < devices.size(); i++) {
             if (live.get(i) == null) continue;
-            if (devices.get(i).startsWith("desktop_")) snapshot.setDesktopOnline(true);
+            if (DESKTOP_CLIENT.equals(devices.get(i))) snapshot.setDesktopOnline(true);
             else snapshot.setAppOnline(true);
         }
         return snapshot;
