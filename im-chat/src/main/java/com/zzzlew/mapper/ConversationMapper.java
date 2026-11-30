@@ -237,10 +237,16 @@ public interface ConversationMapper {
      */
     GroupConversation selectGroupDetail(String conversationId);
 
+    GroupConversation selectGroupDetailForUpdate(String conversationId);
+
+    List<GroupMemberVO> selectGroupAvatarMembers(String conversationId);
+
+    void touchGroupConversations(String conversationId);
+
     /**
      * 批量插入群成员
      */
-    void batchInsertGroupMembers(@Param("groupId") String groupId,
+    int batchInsertGroupMembers(@Param("groupId") String groupId,
                                   @Param("userIds") List<Long> userIds,
                                   @Param("role") Integer role);
 

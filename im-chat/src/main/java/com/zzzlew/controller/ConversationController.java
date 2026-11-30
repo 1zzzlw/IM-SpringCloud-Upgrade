@@ -5,6 +5,7 @@ import com.zzzlew.domain.dto.GroupMemberDTO;
 import com.zzzlew.domain.entity.GroupConversation;
 import com.zzzlew.domain.vo.ConversationVO;
 import com.zzzlew.domain.vo.GroupMemberVO;
+import com.zzzlew.domain.vo.GroupInviteResult;
 import com.zzzlew.result.Result;
 import com.zzzlew.server.ConversationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -310,11 +311,18 @@ public class ConversationController {
      */
     @Operation(summary = "批量邀请成员入群")
     @PostMapping("/batchInvite")
-    public Result<Object> batchInviteMembers(@RequestParam("conversationId") String conversationId,
-                                             @RequestBody List<Long> userIds) {
+    public Result<GroupInviteResult> batchInviteMembers(@RequestParam("conversationId") String conversationId,
+                                                        @RequestParam(defaultValue = "false") boolean prepareAvatar,
+                                                        @RequestBody List<Long> userIds) {
         log.info("批量邀请成员入群：群={}, 用户列表={}", conversationId, userIds);
-        conversationService.batchInviteMembers(conversationId, userIds);
-        return Result.success();
+        return Result.success(conversationService.batchInviteMembers(conversationId, userIds, prepareAvatar));
+    }
+
+    @PostMapping("/inviteAvatar")
+    public Result<String> updateInvitedGroupAvatar(@RequestParam("conversationId") String conversationId,
+                                                   @RequestParam("avatarTicket") String avatarTicket,
+                                                   @RequestParam("avatar") MultipartFile avatar) {
+        return Result.success(conversationService.updateInvitedGroupAvatar(conversationId, avatarTicket, avatar));
     }
 
 }

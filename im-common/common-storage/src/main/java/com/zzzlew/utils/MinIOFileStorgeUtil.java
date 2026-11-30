@@ -9,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -52,21 +54,28 @@ public class MinIOFileStorgeUtil {
     // 上传用户头像到minio
     public void uploadAvatar(String minioUserAvatarPath, MultipartFile avatarBlob) {
         try {
-            // 根据分块文件的流存入minio
-            PutObjectArgs putObjectArgs = PutObjectArgs.builder()
-                    // 存储桶名称
-                    .bucket(minIOConfigProperties.getAvatarBucket())
-                    // 存入minio的路径对象
-                    .object(minioUserAvatarPath)
-                    // 输入流
-                    .stream(avatarBlob.getInputStream(), avatarBlob.getSize(), -1)
-                    // 内容类型
-                    .contentType(avatarBlob.getContentType()).build();
-            // 上传文件分块到minio
-            minioClient.putObject(putObjectArgs);
+            putAvatar(minioUserAvatarPath, avatarBlob.getInputStream(), avatarBlob.getSize(), avatarBlob.getContentType());
         } catch (Exception e) {
-            e.printStackTrace();
-            log.error("上传文件出错,bucket:{}错误信息:{}", minIOConfigProperties.getAvatarBucket(), e.getMessage());
+            log.error("上传文件出错,bucket:{}", minIOConfigProperties.getAvatarBucket(), e);
+        }
+    }
+
+    public void uploadAvatar(String objectPath, byte[] png) {
+        try {
+            putAvatar(objectPath, new ByteArrayInputStream(png), png.length, "image/png");
+        } catch (Exception e) {
+            throw new IllegalStateException("群头像上传失败", e);
+        }
+    }
+
+    private void putAvatar(String objectPath, InputStream input, long size, String contentType) throws Exception {
+        try (input) {
+            minioClient.putObject(PutObjectArgs.builder()
+                    .bucket(minIOConfigProperties.getAvatarBucket())
+                    .object(objectPath)
+                    .stream(input, size, -1)
+                    .contentType(contentType)
+                    .build());
         }
     }
 

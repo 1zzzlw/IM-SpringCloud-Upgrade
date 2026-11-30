@@ -1,6 +1,7 @@
 package com.zzzlew.server.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.fastjson.JSON;
 import cn.hutool.core.util.IdUtil;
 import com.zzzlew.client.AuthClient;
 import com.zzzlew.client.SocialClient;
@@ -12,6 +13,7 @@ import com.zzzlew.domain.entity.GroupConversation;
 import com.zzzlew.domain.entity.UserAuth;
 import com.zzzlew.domain.vo.ConversationVO;
 import com.zzzlew.domain.vo.GroupMemberVO;
+import com.zzzlew.domain.vo.GroupInviteResult;
 import com.zzzlew.enums.ConversationTypeEnum;
 import com.zzzlew.mapper.ConversationMapper;
 import com.zzzlew.properties.MinIOConfigProperties;
@@ -22,13 +24,18 @@ import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -45,6 +52,8 @@ import static com.zzzlew.constant.RedisConstant.USER_OFFLINE_INFO_KEY;
 @Service
 @RequiredArgsConstructor
 public class ConversationImpl implements ConversationService {
+    private static final String INVITE_AVATAR_TICKET_PREFIX = "group:invite:avatar:";
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 
     private final AuthClient authClient;
     private final SocialClient socialClient;
@@ -408,26 +417,85 @@ public class ConversationImpl implements ConversationService {
 
     @Override
     @Transactional
-    public void batchInviteMembers(String conversationId, List<Long> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
+    public GroupInviteResult batchInviteMembers(String conversationId, List<Long> userIds, boolean prepareAvatar) {
+        if (userIds == null || userIds.isEmpty() || userIds.stream().anyMatch(Objects::isNull)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "邀请成员列表不能为空");
         }
+        Long actor = UserHolder.getUser().getId();
+        GroupConversation group = lockGroupForMember(conversationId, actor);
+        List<GroupMemberVO> before = prepareAvatar ? conversationMapper.selectGroupAvatarMembers(conversationId) : List.of();
+        List<Long> invitees = userIds.stream().distinct().toList();
 
-        // 权限校验：调用者必须是群成员
-        Long currentUserId = UserHolder.getUser().getId();
-        Integer callerRole = conversationMapper.selectMemberRole(conversationId, currentUserId);
-        if (callerRole == null) {
+        int added = conversationMapper.batchInsertGroupMembers(conversationId, invitees, 0);
+        conversationMapper.batchInsertConversations(conversationId, invitees, conversationId, 1);
+        if (added > 0) conversationMapper.incrGroupMemberCountBy(conversationId, added);
+        if (!prepareAvatar || added == 0) return new GroupInviteResult(added, null, List.of());
+
+        List<GroupMemberVO> after = conversationMapper.selectGroupAvatarMembers(conversationId);
+        if (avatarMemberIds(before).equals(avatarMemberIds(after))) {
+            return new GroupInviteResult(added, null, List.of());
+        }
+        String ticket = IdUtil.fastSimpleUUID();
+        try {
+            stringRedisTemplate.opsForValue().set(INVITE_AVATAR_TICKET_PREFIX + ticket,
+                    avatarSnapshot(conversationId, actor, group, after), Duration.ofMinutes(5));
+        } catch (DataAccessException e) {
+            log.warn("保存群头像更新凭据失败，群={}", conversationId, e);
+            return new GroupInviteResult(added, null, List.of());
+        }
+        return new GroupInviteResult(added, ticket, after.stream().map(GroupMemberVO::getAvatar).toList());
+    }
+
+    @Override
+    @Transactional
+    public String updateInvitedGroupAvatar(String conversationId, String avatarTicket, MultipartFile avatar) {
+        Long actor = UserHolder.getUser().getId();
+        GroupConversation group = lockGroupForMember(conversationId, actor);
+        String expected = stringRedisTemplate.opsForValue().get(INVITE_AVATAR_TICKET_PREFIX + avatarTicket);
+        if (expected == null) return null;
+        List<GroupMemberVO> members = conversationMapper.selectGroupAvatarMembers(conversationId);
+        if (!expected.equals(avatarSnapshot(conversationId, actor, group, members))) return null;
+
+        byte[] png = readGroupAvatar(avatar);
+        String path = conversationId + "/" + IdUtil.fastSimpleUUID() + ".png";
+        minIOFileStorgeUtil.uploadAvatar(path, png);
+        String url = minIOConfigProperties.getEndpoint() + "/" + minIOConfigProperties.getAvatarBucket() + "/" + path;
+        conversationMapper.updateGroupConversation(conversationId, url);
+        conversationMapper.touchGroupConversations(conversationId);
+        return url;
+    }
+
+    private GroupConversation lockGroupForMember(String conversationId, Long actor) {
+        GroupConversation group = conversationMapper.selectGroupDetailForUpdate(conversationId);
+        if (group == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "群聊不存在");
+        if (conversationMapper.selectMemberRole(conversationId, actor) == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "您不是该群成员");
         }
+        return group;
+    }
 
-        // 批量插入群成员（role=0 普通成员，INSERT IGNORE 自动跳过已存在的成员）
-        conversationMapper.batchInsertGroupMembers(conversationId, userIds, 0);
+    private List<Long> avatarMemberIds(List<GroupMemberVO> members) {
+        return members.stream().map(GroupMemberVO::getUserId).toList();
+    }
 
-        // 批量创建会话记录
-        conversationMapper.batchInsertConversations(conversationId, userIds, conversationId, 1);
+    private String avatarSnapshot(String conversationId, Long actor, GroupConversation group, List<GroupMemberVO> members) {
+        return JSON.toJSONString(List.of(conversationId, actor.toString(),
+                Objects.toString(group.getGroupAvatar(), ""), avatarMemberIds(members)));
+    }
 
-        // 更新群成员数量（按实际插入数量）
-        conversationMapper.incrGroupMemberCountBy(conversationId, userIds.size());
+    private byte[] readGroupAvatar(MultipartFile avatar) {
+        if (avatar.isEmpty() || avatar.getSize() > 1024 * 1024) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "群头像须为 1 MB 以内的 PNG");
+        }
+        try {
+            byte[] png = avatar.getBytes();
+            if (!Arrays.equals(Arrays.copyOf(png, PNG_SIGNATURE.length), PNG_SIGNATURE)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "群头像须为 PNG");
+            }
+            return png;
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "群头像读取失败", e);
+        }
     }
 
     @Override

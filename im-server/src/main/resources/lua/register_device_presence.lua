@@ -17,6 +17,6 @@ redis.call('SET', KEYS[5], '1', 'EX', ARGV[7])
 redis.call('SADD', KEYS[1], ARGV[1])
 redis.call('EXPIRE', KEYS[1], ARGV[5])
 -- 记录该端当前的连接 ID，后续收发消息时据此识别已被替换的连接。
-redis.call('HSET', KEYS[4], 'connectionId', ARGV[4], 'nodeId', ARGV[3])
+redis.call('HSET', KEYS[4], 'connectionId', ARGV[4])
 -- 两种返回值都代表登记成功，1 表示此前没有路由，0 表示此前已有路由。
 return first and 1 or 0

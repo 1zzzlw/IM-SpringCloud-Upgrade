@@ -454,7 +454,7 @@ public class UserServiceImpl implements UserService {
                                     String access, String refresh, String profile, boolean replaceConnection) {
         List<String> keys = List.of(deviceTokenKey(userId, deviceId),
                 LOGIN_USERINFO_ACCESSTOKEN_KEY + access, LOGIN_USERINFO_REFRESHTOKEN_KEY + refresh,
-                LOGIN_USERINFO_REFRESHTOKEN_KEY + expectedRefresh);
+                LOGIN_USERINFO_REFRESHTOKEN_KEY + expectedRefresh, USER_CLUSTER_MAPPING_KEY);
         Long result = stringRedisTemplate.execute(tokenAtomicScript, keys, access, refresh,
                 LOGIN_SLOT_TTL.toString(), LOGIN_USERINFO_ACCESSTOKEN_KEY_TTL.toString(),
                 LOGIN_USERINFO_REFRESHTOKEN_KEY_TTL.toString(), profile, deviceId,

@@ -247,6 +247,25 @@
         select * from group_conversation where id = #{conversationId}
     </select>
 
+    <!-- 串行化同一群的直接邀请和头像更新。 -->
+    <select id="selectGroupDetailForUpdate" resultType="com.zzzlew.domain.entity.GroupConversation">
+        select * from group_conversation where id = #{conversationId} for update
+    </select>
+
+    <select id="selectGroupAvatarMembers" resultType="com.zzzlew.domain.vo.GroupMemberVO">
+        select gm.user_id, ua.avatar
+        from group_member gm
+                 left join user_auth ua on gm.user_id = ua.user_id
+        where gm.group_id = #{conversationId}
+        order by gm.join_time, gm.user_id
+        limit 9
+    </select>
+
+    <update id="touchGroupConversations">
+        update conversation set update_time = current_timestamp
+        where id = #{conversationId} and type = 1
+    </update>
+
     <!-- 批量插入群成员 -->
     <insert id="batchInsertGroupMembers">
         insert ignore into group_member (group_id, user_id, role)

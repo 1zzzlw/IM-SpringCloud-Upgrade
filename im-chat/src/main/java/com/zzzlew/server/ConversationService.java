@@ -6,6 +6,7 @@ import com.zzzlew.domain.dto.GroupMemberDTO;
 import com.zzzlew.domain.entity.GroupConversation;
 import com.zzzlew.domain.vo.ConversationVO;
 import com.zzzlew.domain.vo.GroupMemberVO;
+import com.zzzlew.domain.vo.GroupInviteResult;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -126,7 +127,9 @@ public interface ConversationService {
     /**
      * 批量邀请成员入群
      */
-    void batchInviteMembers(String conversationId, List<Long> userIds);
+    GroupInviteResult batchInviteMembers(String conversationId, List<Long> userIds, boolean prepareAvatar);
+
+    String updateInvitedGroupAvatar(String conversationId, String avatarTicket, MultipartFile avatar);
 
     /**
      * 内部服务调用 — 更新群头像（跳过用户鉴权）
