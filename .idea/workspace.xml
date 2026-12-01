@@ -6,22 +6,9 @@
   <component name="ChangeListManager">
     <list default="true" id="ecb6e31d-2154-456f-bf23-97c585e35494" name="Changes" comment="修复多端登录代码bug，顶号功能">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-auth/src/main/java/com/zzzlew/server/impl/UserServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/src/main/java/com/zzzlew/server/impl/UserServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-auth/src/main/resources/lua/login_token_atomic_operation.lua" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/src/main/resources/lua/login_token_atomic_operation.lua" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/server/impl/UserServiceImpl.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/server/impl/UserServiceImpl.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/controller/ConversationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/controller/ConversationController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/mapper/ConversationMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/mapper/ConversationMapper.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/ConversationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/ConversationService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/impl/ConversationImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/impl/ConversationImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/src/main/resources/mapper/ConversationMapper.xml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/resources/mapper/ConversationMapper.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/controller/ConversationController.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/controller/ConversationController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/mapper/ConversationMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/mapper/ConversationMapper.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/server/ConversationService.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/server/ConversationService.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/server/impl/ConversationImpl.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/com/zzzlew/server/impl/ConversationImpl.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/mapper/ConversationMapper.xml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/mapper/ConversationMapper.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-common/common-storage/src/main/java/com/zzzlew/utils/MinIOFileStorgeUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-storage/src/main/java/com/zzzlew/utils/MinIOFileStorgeUtil.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/utils/MinIOFileStorgeUtil.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/utils/MinIOFileStorgeUtil.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-server/src/main/resources/lua/register_device_presence.lua" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/resources/lua/register_device_presence.lua" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/publish/MQMessagePublish.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/publish/MQMessagePublish.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/utils/DevicePresence.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/utils/DevicePresence.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -83,60 +70,60 @@
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_MARK_IGNORED_FILES_AS_EXCLUDED": "true",
-    "Application.ContentApplication.executor": "Run",
-    "Application.GatewayApplication.executor": "Run",
-    "Application.ZzzImServerApplication.executor": "Run",
-    "JUnit.mqTest.springbootSend.executor": "Debug",
-    "Maven.IM-SpringCloud [clean].executor": "Run",
-    "Maven.IM-SpringCloud [org.apache.maven.plugins:maven-clean-plugin:3.3.2:clean].executor": "Run",
-    "Maven.IM-SpringCloud [package].executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RequestMappingsPanelOrder0": "0",
-    "RequestMappingsPanelOrder1": "1",
-    "RequestMappingsPanelWidth0": "75",
-    "RequestMappingsPanelWidth1": "75",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "Spring Boot.AuthApplication.executor": "Run",
-    "Spring Boot.ChatApplication.executor": "Run",
-    "Spring Boot.ContentApplication.executor": "Run",
-    "Spring Boot.GatewayApplication.executor": "Run",
-    "Spring Boot.IMNetyApplication(8000).executor": "Run",
-    "Spring Boot.IMNetyApplication(8001).executor": "Run",
-    "Spring Boot.IMNetyApplication(8002).executor": "Run",
-    "Spring Boot.IMNetyApplication(8082).executor": "Run",
-    "Spring Boot.IMNetyApplication-1.executor": "Run",
-    "Spring Boot.IMNetyApplication-2.executor": "Run",
-    "Spring Boot.IMNetyApplication.executor": "Run",
-    "Spring Boot.MomentsApplication.executor": "Run",
-    "Spring Boot.PayApplication.executor": "Run",
-    "Spring Boot.SocialApplication.executor": "Run",
-    "Spring Boot.ZzzImServerApplication(8080).executor": "Run",
-    "Spring Boot.ZzzImServerApplication(8081).executor": "Run",
-    "Spring Boot.ZzzImServerApplication.executor": "Run",
-    "git-widget-placeholder": "master",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "E:/JavaProject/IM-SpringCloud",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "Modules",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.0",
-    "run.configurations.included.in.services": "true",
-    "settings.editor.selected.configurable": "MavenSettings",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_MARK_IGNORED_FILES_AS_EXCLUDED&quot;: &quot;true&quot;,
+    &quot;Application.ContentApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Application.GatewayApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Application.ZzzImServerApplication.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.mqTest.springbootSend.executor&quot;: &quot;Debug&quot;,
+    &quot;Maven.IM-SpringCloud [clean].executor&quot;: &quot;Run&quot;,
+    &quot;Maven.IM-SpringCloud [org.apache.maven.plugins:maven-clean-plugin:3.3.2:clean].executor&quot;: &quot;Run&quot;,
+    &quot;Maven.IM-SpringCloud [package].executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
+    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
+    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
+    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;Spring Boot.AuthApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ChatApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ContentApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.GatewayApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication(8000).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication(8001).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication(8002).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication(8082).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication-1.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication-2.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IMNetyApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.MomentsApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.PayApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.SocialApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ZzzImServerApplication(8080).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ZzzImServerApplication(8081).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ZzzImServerApplication.executor&quot;: &quot;Run&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;E:/JavaProject/IM-SpringCloud&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
+    &quot;run.configurations.included.in.services&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;MavenSettings&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   },
-  "keyToStringList": {
-    "DatabaseDriversLRU": [
-      "mysql"
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;mysql&quot;
     ]
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="E:\JavaProject\IM-SpringCloud" />
@@ -176,11 +163,11 @@
               <entry key="AuthApplication" value="STOPPED" />
               <entry key="ChatApplication" value="STOPPED" />
               <entry key="ContentApplication" value="STOPPED" />
-              <entry key="GatewayApplication" value="STOPPED" />
+              <entry key="GatewayApplication" value="FAILED" />
               <entry key="IMNetyApplication-1" value="STOPPED" />
               <entry key="IMNetyApplication-2" value="STOPPED" />
               <entry key="MomentsApplication" value="STOPPED" />
-              <entry key="PayApplication" value="STOPPED" />
+              <entry key="PayApplication" value="FAILED" />
               <entry key="SocialApplication" value="STOPPED" />
             </map>
           </value>
@@ -297,10 +284,10 @@
     <recent_temporary>
       <list>
         <item itemvalue="Spring Boot.SocialApplication" />
-        <item itemvalue="Spring Boot.PayApplication" />
         <item itemvalue="Spring Boot.ContentApplication" />
         <item itemvalue="Spring Boot.ChatApplication" />
         <item itemvalue="Spring Boot.AuthApplication" />
+        <item itemvalue="Spring Boot.PayApplication" />
       </list>
     </recent_temporary>
   </component>
@@ -528,6 +515,7 @@
       <workItem from="1795740950640" duration="3058000" />
       <workItem from="1795818246862" duration="8702000" />
       <workItem from="1795995617874" duration="16776000" />
+      <workItem from="1796083169289" duration="7379000" />
     </task>
     <task id="LOCAL-00017" summary="优化了登陆时redis操作的相关命令，使用lua脚本替代，大大的提高了吞吐量，响应时间以及redis的数据一致性">
       <option name="closed" value="true" />

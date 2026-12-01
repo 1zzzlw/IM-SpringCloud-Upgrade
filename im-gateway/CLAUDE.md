@@ -52,7 +52,8 @@ Spring Cloud Gateway 网关，端口 **8080**，所有 REST 请求的入口。�
 ## 依赖
 
 - `common-model`（UserBaseDTO）
-- `common-redis`（JwtProperties、JwtUtil、RedisConstant）
+- `common-base`（JwtUtil）
+- `common-redis`（JwtProperties、RedisConstant）
 - `spring-boot-starter-data-redis-reactive`（ReactiveRedisTemplate + Lettuce 连接池）
 - `spring-cloud-starter-gateway`、`nacos-discovery`、`loadbalancer`
 

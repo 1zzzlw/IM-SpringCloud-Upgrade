@@ -6,7 +6,6 @@ import io.minio.messages.DeleteError;
 import io.minio.messages.DeleteObject;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -25,7 +24,6 @@ import java.util.stream.Stream;
  * @version: 1.0
  */
 @Slf4j
-@Component
 public class MinIOFileStorgeUtil {
 
     @Resource

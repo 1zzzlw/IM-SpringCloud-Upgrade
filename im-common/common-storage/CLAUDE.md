@@ -2,7 +2,7 @@
 
 ## 职责
 
-MinIO 对象存储集成。**独立模块**，不依赖其他 im-common 子模块。
+MinIO 对象存储集成。模块通过 Spring Boot 自动配置注册文件操作工具、MinioClient 和桶初始化，使用方提供 `minio.*` 配置。
 
 ## 技术标签
 
@@ -15,6 +15,9 @@ MinIO 对象存储集成。**独立模块**，不依赖其他 im-common 子模�
 > 我设计了一个独立的 MinIO 对象存储工具模块，通过多桶隔离策略（7 个业务桶：头像/图片/视频/音频/文件/收藏/朋友圈）实现不同类型文件的存储隔离与独立权限控制，通过 MinIO composeObject API 实现服务端分块合并（避免客户端合并后重传），通过零框架耦合设计（仅 MinIO SDK + spring-web 无嵌入式 Tomcat）保证模块的极简依赖——**可被任何模块（包括 Netty 服务）安全引入而不会拉进 Web 容器依赖**。
 
 ## 关键类
+
+- `config/MinIOConfig.java` 绑定存储配置并注册 MinIO 相关 Bean。
+- `config/MinioBucketInit.java` 在启动时检查 7 个桶并设置公共读策略。
 
 ### `utils/MinIOFileStorgeUtil.java`
 

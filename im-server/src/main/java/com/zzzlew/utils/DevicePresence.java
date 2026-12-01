@@ -104,10 +104,15 @@ public class DevicePresence {
 
     public static Map<String, List<String>> groupByNode(Object encodedRoutes, String excludedConnection) {
         Map<String, List<String>> nodes = new LinkedHashMap<>();
+        // 校验：入参为空，或者字符串不是以 { 开头（不是合法json对象），直接返回空map
         if (encodedRoutes == null || !encodedRoutes.toString().startsWith("{")) return nodes;
+        // 转成JSONObject
         JSONObject routes = JSON.parseObject(encodedRoutes.toString());
+        // 遍历外层key：deviceId
         for (String deviceId : routes.keySet()) {
+            // JSONArray下标1：connectionId
             var route = routes.getJSONArray(deviceId);
+            // 如果当前连接id 不等于要排除的连接，才走分组
             String connectionId = route.getString(1);
             if (!connectionId.equals(excludedConnection)) {
                 nodes.computeIfAbsent(route.getString(0), node -> new ArrayList<>()).add(connectionId);

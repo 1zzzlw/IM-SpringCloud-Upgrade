@@ -133,8 +133,7 @@ public class MQMessagePublish {
                     }
                 }
                 if (persist) {
-                    rabbitTemplate.convertAndSend(EXCHANGE, QUEUE_STORGE_ROUTING_KEY,
-                            new ClusterMessageWrapper<>(message));
+                    rabbitTemplate.convertAndSend(EXCHANGE, QUEUE_STORGE_ROUTING_KEY, new ClusterMessageWrapper<>(message));
                 }
             } catch (Exception e) {
                 log.error("异步投递集群消息时发生异常", e);
@@ -144,8 +143,7 @@ public class MQMessagePublish {
 
     private boolean deliverLocally(Long userId, Message message, List<String> connections) {
         boolean scheduled = false;
-        boolean presence = message.getMessageType() == Message.LoginSuccessResponseVO ||
-                message.getMessageType() == Message.QuitLoginResponseVO;
+        boolean presence = message.getMessageType() == Message.LoginSuccessResponseVO || message.getMessageType() == Message.QuitLoginResponseVO;
         for (Channel channel : ChannelManageUtil.getChannels(userId)) {
             String connection = channel.id().asLongText();
             if (!connections.contains(connection)) continue;
@@ -167,8 +165,7 @@ public class MQMessagePublish {
     }
 
     private void sendToNode(String node, Long userId, Message message, List<String> connections) {
-        rabbitTemplate.convertAndSend(EXCHANGE, QUEUE_NETTY_ROUTING_KEY + node,
-                new ClusterMessageWrapper<>(message, userId, connections));
+        rabbitTemplate.convertAndSend(EXCHANGE, QUEUE_NETTY_ROUTING_KEY + node, new ClusterMessageWrapper<>(message, userId, connections));
     }
 
     public void recordOfflineMessageMarker(Long userId, Message message) {

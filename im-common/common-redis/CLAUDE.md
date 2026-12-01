@@ -2,7 +2,7 @@
 
 ## 职责
 
-Redis 相关配置、常量、工具。依赖 `common-base`。
+Redis 相关配置、常量、工具。使用方显式声明依赖。
 
 ## 技术标签
 
@@ -52,5 +52,4 @@ Spring Bean，注入 `StringRedisTemplate`，骨架代码（待实现缓存方�
 
 ## 依赖
 
-- `common-base`
 - `spring-boot-starter-data-redis`

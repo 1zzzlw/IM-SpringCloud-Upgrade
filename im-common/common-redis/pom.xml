@@ -13,13 +13,6 @@
     <version>1.0-SNAPSHOT</version>
 
     <dependencies>
-        <!-- 依赖 common-base -->
-        <dependency>
-            <groupId>com.zzzlew</groupId>
-            <artifactId>common-base</artifactId>
-            <version>1.0-SNAPSHOT</version>
-        </dependency>
-
         <!-- Spring Boot Starter -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

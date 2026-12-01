@@ -27,10 +27,10 @@
             <version>1.0-SNAPSHOT</version>
         </dependency>
 
-        <!-- 依赖 common-redis (包含 common-base) -->
+        <!-- common-base (用户上下文和公共异常) -->
         <dependency>
             <groupId>com.zzzlew</groupId>
-            <artifactId>common-redis</artifactId>
+            <artifactId>common-base</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
 
@@ -53,14 +53,6 @@
         </dependency>
 
         <!-- ===== 可选依赖（不传递）：@ConditionalOnClass 按需激活 ===== -->
-        <!-- 需要 MinIO 的服务显式引入 common-storage -->
-        <dependency>
-            <groupId>com.zzzlew</groupId>
-            <artifactId>common-storage</artifactId>
-            <version>1.0-SNAPSHOT</version>
-            <optional>true</optional>
-        </dependency>
-
         <!-- 需要 RabbitMQ 的服务显式引入 spring-boot-starter-amqp -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

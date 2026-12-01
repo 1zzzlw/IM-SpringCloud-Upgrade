@@ -44,11 +44,11 @@ im-common  (POM)   ← 共享库（6个子模块，见下）
 ```
 common-model        ← Result/DTO/VO/ClusterMessageWrapper（无内部依赖，仅 fastjson + jackson-annotations）
   └ common-base     ← 常量/枚举/异常/UserHolder(ThreadLocal)/JwtUtil（依赖 model，不含重量级框架）
-      └ common-redis ← RedisConstant/JwtProperties/CacheClient（依赖 base + spring-boot-starter-data-redis）
-common-storage      ← MinIO 文件存储工具类（独立，仅依赖 spring-web + minio，无 Tomcat）
+common-redis        ← RedisConstant/JwtProperties/CacheClient（使用方显式引入）
+common-storage      ← MinIO 文件操作、客户端自动配置与桶初始化（无 Tomcat）
 common-web          ← WebMvcConfig/UserInfoInterceptor/GlobalExceptionHandler/Knife4jConfig
-                      （强制：spring-boot-starter-web + model + redis）
-                      （可选：common-storage / spring-boot-starter-amqp / redisson，@ConditionalOnClass 激活）
+                      （强制：spring-boot-starter-web + model + base）
+                      （可选：spring-boot-starter-amqp / redisson，@ConditionalOnClass 激活）
 common-core         ← 聚合模块，无代码，一键引入 model+base+redis（已移除 common-storage）
 ```
 
@@ -149,7 +149,7 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
   业务模块 (im-auth, im-chat, im-content, im-social, im-moments, im-pay, im-server, im-gateway)
 ```
 
-- **im-common 子模块之间**：`common-model` ← `common-base` ← `common-redis` ← `common-web`，单向不可逆
+- **im-common 子模块之间**：`common-base` 依赖 `common-model`，`common-web` 依赖 `common-base` 和 `common-model`，`common-redis` 和 `common-storage` 可独立引入
 - **im-api** 只依赖 `common-model` + `common-base`，不依赖 `common-web` 或任何业务模块
 - **业务模块之间** 只能通过 Feign（im-api）互相调用，不可直接依赖对方的 Maven 坐标
 
@@ -159,7 +159,7 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
 |---------|--------|---------|------|
 | REST 微服务（im-auth/chat/content/social/moments/pay） | `common-web` ✅ | — | 需要 WebMvcConfig、拦截器、全局异常处理 |
 | Netty 服务（im-server） | `common-model` + `common-base` + `common-redis` | `common-web` ❌ | 会引入嵌入式 Tomcat，与 Netty 冲突 |
-| Gateway（im-gateway） | `common-model` + `common-redis` | `common-web` ❌ | WebFlux 与 Spring MVC 互斥 |
+| Gateway（im-gateway） | `common-model` + `common-base` + `common-redis` | `common-web` ❌ | WebFlux 与 Spring MVC 互斥 |
 
 ### im-common 子模块选择指南
 
@@ -167,7 +167,7 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
 |-----------|-----------|------|
 | Result / DTO / VO | `common-model` | 无 Spring 依赖，可被任何模块使用 |
 | 常量 / 枚举 / 异常 / UserHolder / JwtUtil | `common-base` | 传递引入 common-model |
-| Redis 缓存 / JWT 属性 | `common-redis` | 传递引入 common-base + common-model |
+| Redis 缓存 / JWT 属性 | `common-redis` | 使用 Redis 的服务显式引入 |
 | WebMvcConfig / 拦截器 / 全局异常处理 | `common-web` | ⚠️ 会引入 Tomcat，仅 REST 服务使用 |
 | MinIO 文件存储 | `common-storage` | 独立模块，按需显式引入 |
 | 分布式锁（Redisson） | `redisson-spring-boot-starter` | 按需显式引入，父 POM 统一管理版本 3.27.2 |
@@ -192,7 +192,7 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
 
 | 模块 | 冗余依赖 | 原因 |
 |------|---------|------|
-| im-gateway | `jaxb-api:2.3.1` | 已通过 `common-redis → common-base` 传递引入，版本相同，重复声明无害 |
+| im-gateway | `jaxb-api:2.3.1` | 已通过 `common-base` 传递引入，版本相同，重复声明无害 |
 
 ### 🟢 低危：多余的 @ConditionalOnClass
 
@@ -205,7 +205,7 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
 ### 新建模块时
 - [ ] 只引入了实际需要的 im-common 子模块（而非整个 common-web 或 common-core）
 - [ ] 如果是非 REST 模块，确认没有传递引入 `spring-boot-starter-web`（Tomcat）
-- [ ] 显式声明了 `spring-boot-starter-amqp` / `redisson-spring-boot-starter` / `common-storage`（而非依赖 common-web 的可选传递）
+- [ ] 按实际用途显式声明了 `spring-boot-starter-amqp`、`redisson-spring-boot-starter`、`common-redis` 或 `common-storage`
 - [ ] 版本号跟随父 POM 管理，不在子模块硬编码（除非有充分理由）
 - [ ] 添加了 `spring-boot-maven-plugin`（如果是可运行服务）
 
@@ -243,5 +243,5 @@ im-api / im-common  ←  被依赖层（不可依赖业务模块）
 | common-base    | [CLAUDE.md](im-common/common-base/CLAUDE.md)    | 常量/枚举/异常/UserHolder/JwtUtil               |
 | common-redis   | [CLAUDE.md](im-common/common-redis/CLAUDE.md)   | Redis 全部 Key 常量/JwtProperties               |
 | common-storage | [CLAUDE.md](im-common/common-storage/CLAUDE.md) | MinIO 文件存储工具                              |
-| common-web     | [CLAUDE.md](im-common/common-web/CLAUDE.md)     | 拦截器/异常处理/分布式锁/RabbitMQ/MinIO 配置    |
+| common-web     | [CLAUDE.md](im-common/common-web/CLAUDE.md)     | 拦截器/异常处理/分布式锁/RabbitMQ 配置           |
 | common-core    | [CLAUDE.md](im-common/common-core/CLAUDE.md)    | 聚合模块（无代码）                              |

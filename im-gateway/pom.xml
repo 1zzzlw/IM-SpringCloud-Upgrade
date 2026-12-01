@@ -26,7 +26,14 @@
             <version>1.0-SNAPSHOT</version>
         </dependency>
 
-        <!--common-redis (只需要JWT和Redis工具类)-->
+        <!-- common-base (JwtUtil) -->
+        <dependency>
+            <groupId>com.zzzlew</groupId>
+            <artifactId>common-base</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- common-redis (Redis 常量和 JwtProperties) -->
         <dependency>
             <groupId>com.zzzlew</groupId>
             <artifactId>common-redis</artifactId>
