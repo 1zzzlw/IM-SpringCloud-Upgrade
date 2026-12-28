@@ -6,9 +6,65 @@
   <component name="ChangeListManager">
     <list default="true" id="ecb6e31d-2154-456f-bf23-97c585e35494" name="Changes" comment="修复多端登录代码bug，顶号功能">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/ConversationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/java/com/zzzlew/server/ConversationService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/publish/MQMessagePublish.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/publish/MQMessagePublish.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/utils/DevicePresence.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/java/com/zzzlew/utils/DevicePresence.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/src/main/java/com/zzzlew/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/src/main/java/com/zzzlew/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/aop/UrlLimitAspect.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/aop/UrlLimitAspect.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/dto/UserLoginDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/dto/UserLoginDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/dto/UserRegisterDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/dto/UserRegisterDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/entity/UserInfo.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/entity/UserInfo.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/vo/UserSearchVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-auth/target/classes/com/zzzlew/domain/vo/UserSearchVO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-chat/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-chat/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-chat/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-chat/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-redis/target/classes/com/zzzlew/properties/JwtProperties.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-redis/target/classes/com/zzzlew/properties/JwtProperties.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/properties/MinIOConfigProperties.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/properties/MinIOConfigProperties.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/utils/MinIOFileStorgeUtil.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-storage/target/classes/com/zzzlew/utils/MinIOFileStorgeUtil.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-web/target/classes/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-web/target/classes/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-web/target/classes/com/zzzlew/config/MinIOConfig.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-web/target/classes/com/zzzlew/config/MinioBucketInit.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-common/common-web/target/classes/com/zzzlew/interceptors/UserInfoInterceptor.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-common/common-web/target/classes/com/zzzlew/interceptors/UserInfoInterceptor.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/dto/FavoritesDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/dto/FavoritesDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/entity/Favorites.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/entity/Favorites.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/vo/FavoritesVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/domain/vo/FavoritesVO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/server/impl/FavoritesServiceImpl.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-content/target/classes/com/zzzlew/server/impl/FavoritesServiceImpl.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-gateway/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-gateway/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-gateway/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-gateway/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-gateway/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-gateway/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-gateway/target/classes/com/zzzlew/properties/AuthProperties.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-gateway/target/classes/com/zzzlew/properties/AuthProperties.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentCommentsDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentCommentsDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentCommentsPageQueryDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentCommentsPageQueryDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentsDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/dto/MomentsDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/entity/MomentComments.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/entity/MomentComments.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/entity/Moments.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/entity/Moments.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/vo/MomentsCommentsVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-moments/target/classes/com/zzzlew/domain/vo/MomentsCommentsVO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-pay/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-pay/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-pay/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-pay/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-server/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-server/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/src/main/resources/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/src/main/resources/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/application-dev.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/application-dev.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/DealApplyDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/DealApplyDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/DealGroupDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/DealGroupDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/GroupConversationDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/GroupConversationDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/SendApplyDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/dto/SendApplyDTO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/entity/Apply.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/entity/Apply.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/entity/FriendRelation.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/entity/FriendRelation.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/ApplyVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/ApplyVO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/DealApplyVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/DealApplyVO.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/GroupApplyVO.class" beforeDir="false" afterPath="$PROJECT_DIR$/im-social/target/classes/com/zzzlew/domain/vo/GroupApplyVO.class" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -73,6 +129,7 @@
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
     &quot;ASKED_MARK_IGNORED_FILES_AS_EXCLUDED&quot;: &quot;true&quot;,
+    &quot;Application.AuthApplication.executor&quot;: &quot;Run&quot;,
     &quot;Application.ContentApplication.executor&quot;: &quot;Run&quot;,
     &quot;Application.GatewayApplication.executor&quot;: &quot;Run&quot;,
     &quot;Application.ZzzImServerApplication.executor&quot;: &quot;Run&quot;,
@@ -163,11 +220,11 @@
               <entry key="AuthApplication" value="STOPPED" />
               <entry key="ChatApplication" value="STOPPED" />
               <entry key="ContentApplication" value="STOPPED" />
-              <entry key="GatewayApplication" value="FAILED" />
+              <entry key="GatewayApplication" value="STOPPED" />
               <entry key="IMNetyApplication-1" value="STOPPED" />
               <entry key="IMNetyApplication-2" value="STOPPED" />
               <entry key="MomentsApplication" value="STOPPED" />
-              <entry key="PayApplication" value="FAILED" />
+              <entry key="PayApplication" value="STOPPED" />
               <entry key="SocialApplication" value="STOPPED" />
             </map>
           </value>
@@ -175,7 +232,7 @@
       </map>
     </option>
   </component>
-  <component name="RunManager" selected="Spring Boot.PayApplication">
+  <component name="RunManager" selected="Spring Boot.AuthApplication">
     <configuration name="AuthApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
       <module name="im-auth" />
       <option name="SPRING_BOOT_MAIN_CLASS" value="com.zzzlew.AuthApplication" />
@@ -271,9 +328,9 @@
       </method>
     </configuration>
     <list>
-      <item itemvalue="Spring Boot.IMNetyApplication-2" />
       <item itemvalue="Spring Boot.GatewayApplication" />
       <item itemvalue="Spring Boot.IMNetyApplication-1" />
+      <item itemvalue="Spring Boot.IMNetyApplication-2" />
       <item itemvalue="Spring Boot.MomentsApplication" />
       <item itemvalue="Spring Boot.AuthApplication" />
       <item itemvalue="Spring Boot.ChatApplication" />
@@ -283,11 +340,11 @@
     </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Spring Boot.ChatApplication" />
+        <item itemvalue="Spring Boot.PayApplication" />
+        <item itemvalue="Spring Boot.AuthApplication" />
         <item itemvalue="Spring Boot.SocialApplication" />
         <item itemvalue="Spring Boot.ContentApplication" />
-        <item itemvalue="Spring Boot.ChatApplication" />
-        <item itemvalue="Spring Boot.AuthApplication" />
-        <item itemvalue="Spring Boot.PayApplication" />
       </list>
     </recent_temporary>
   </component>
@@ -515,7 +572,17 @@
       <workItem from="1795740950640" duration="3058000" />
       <workItem from="1795818246862" duration="8702000" />
       <workItem from="1795995617874" duration="16776000" />
-      <workItem from="1796083169289" duration="7379000" />
+      <workItem from="1796083169289" duration="9929000" />
+      <workItem from="1796174550005" duration="42000" />
+      <workItem from="1796782741812" duration="18000" />
+      <workItem from="1797414091191" duration="1408000" />
+      <workItem from="1797472655170" duration="416000" />
+      <workItem from="1797474041609" duration="2907000" />
+      <workItem from="1797477400089" duration="2273000" />
+      <workItem from="1797761717218" duration="3736000" />
+      <workItem from="1797983842044" duration="530000" />
+      <workItem from="1797992584581" duration="7000" />
+      <workItem from="1798418318248" duration="5380000" />
     </task>
     <task id="LOCAL-00017" summary="优化了登陆时redis操作的相关命令，使用lua脚本替代，大大的提高了吞吐量，响应时间以及redis的数据一致性">
       <option name="closed" value="true" />

@@ -37,7 +37,7 @@ import static com.zzzlew.constant.RedisConstant.DEVICE_ID_HEADER;
 @RequestMapping("/user")
 @Tag(name = "用户模块")
 public class UserController {
-    public enum ClientSlot { desktop, app }
+    public enum ClientSlot {desktop, app}
 
     @Resource
     private UserService userService;

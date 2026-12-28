@@ -19,6 +19,8 @@ spring:
     nacos:
       discovery:
         server-addr: ${im.nacos.host}:8848
+        username: ${im.nacos.nacos_username}
+        password: ${im.nacos.nacos_password}
     openfeign:
       okhttp:
         enabled: true

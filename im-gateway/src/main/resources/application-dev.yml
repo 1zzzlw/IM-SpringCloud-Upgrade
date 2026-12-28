@@ -1,10 +1,12 @@
 im:
   redis:
-    host: 127.0.0.1
+    host: 121.41.78.197
     port: 6379
-    password: 123456
+    password: 7$sK9@qR2z&xG5
   nacos:
-    host: 127.0.0.1
+    host: 121.41.78.197
+    nacos_username: nacos
+    nacos_password: 7$sK9@qR2z&xG5
   jwt:
     access-secret: qwertyuiopasdfghjklzxcvbnmqzzzlew
     refresh-secret: freshqwertyuiopzxcvbnmasdfqzzzlew

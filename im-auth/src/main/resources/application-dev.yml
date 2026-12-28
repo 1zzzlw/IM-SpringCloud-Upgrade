@@ -6,15 +6,17 @@ im:
     username: root
     password: 123456
   redis:
-    host: 127.0.0.1
+    host: 121.41.78.197
     port: 6379
-    password: 123456
+    password: 7$sK9@qR2z&xG5
   minio:
-    endpoint: http://121.41.78.197:9000
+    endpoint: http://111.228.4.38:9000
     access-key: admin
     secret-key: 12345678
   nacos:
-    host: 127.0.0.1
+    host: 121.41.78.197
+    nacos_username: nacos
+    nacos_password: 7$sK9@qR2z&xG5
   jwt:
     access-secret: qwertyuiopasdfghjklzxcvbnmqzzzlew
     refresh-secret: freshqwertyuiopzxcvbnmasdfqzzzlew

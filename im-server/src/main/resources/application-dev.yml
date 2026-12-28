@@ -1,12 +1,12 @@
 im:
   redis:
-    host: 127.0.0.1
-    port: 6379
-    password: 123456
-  rabbitmq:
     host: 121.41.78.197
+    port: 6379
+    password: 7$sK9@qR2z&xG5
+  rabbitmq:
+    host: 111.228.4.38
     port: 5672
     username: admin
-    password: 123456
+    password: 7$sK9@qR2z&xG5
   jwt:
     access-secret: qwertyuiopasdfghjklzxcvbnmqzzzlew
