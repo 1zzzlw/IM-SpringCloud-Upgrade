@@ -75,8 +75,28 @@
     <update id="updateSendStatus">
         update Message
         set send_status = #{sendStatus}
-        where file_id = #{fileId}
+        where id = #{messageId} and sender_id = #{senderId} and msg_type between 2 and 5
+          and send_status != 1
     </update>
+
+    <select id="findFileMessageIds" resultType="long">
+        select id from Message
+        where file_id = #{fileId} and sender_id = #{senderId} and msg_type between 2 and 5
+        limit 2
+    </select>
+
+    <select id="findSentFilePath" resultType="string">
+        select remote_path from Message
+        where file_id = #{fileId} and sender_id = #{senderId} and msg_type = #{fileType}
+          and send_status = 1 and remote_path is not null and remote_path != ''
+        order by id desc limit 1
+    </select>
+
+    <select id="findFileUploadMessage" resultType="com.zzzlew.domain.entity.Message">
+        select remote_path, file_size from Message
+        where id = #{messageId} and sender_id = #{senderId} and file_id = #{fileId}
+          and msg_type = #{fileType} and is_revoked = 0
+    </select>
 
     <delete id="clearHistoryMessage">
         delete

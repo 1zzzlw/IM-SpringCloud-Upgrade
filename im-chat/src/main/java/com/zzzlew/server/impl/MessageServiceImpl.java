@@ -8,9 +8,11 @@ import com.zzzlew.domain.dto.MessageDTO;
 import com.zzzlew.domain.entity.Message;
 import com.zzzlew.domain.vo.MessageVO;
 import com.zzzlew.mapper.ConversationMapper;
+import com.zzzlew.mapper.ChatExtrasMapper;
 import com.zzzlew.mapper.MessageMapper;
 import com.zzzlew.properties.MinIOConfigProperties;
 import com.zzzlew.server.MessageService;
+import com.zzzlew.server.ChatExtrasService;
 import com.zzzlew.utils.MinIOFileStorgeUtil;
 import com.zzzlew.utils.UserHolder;
 import jakarta.annotation.Resource;
@@ -24,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +58,11 @@ public class MessageServiceImpl implements MessageService {
     private MinIOFileStorgeUtil minIOFileStorgeUtil;
     @Resource
     private MinIOConfigProperties minIOConfigProperties;
+
+    @Resource
+    private ChatExtrasService chatExtrasService;
+    @Resource
+    private ChatExtrasMapper chatExtrasMapper;
 
     /**
      * 热数据预加载消息列表，当前限额100条
@@ -171,13 +179,34 @@ public class MessageServiceImpl implements MessageService {
      * @return 凭证id
      */
     @Override
-    public Map<String, Object> verifyFileUploadToken(String fileId) {
-        // 生成雪花id，用来当作凭证
-        String verify = String.valueOf(IdUtil.getSnowflakeNextId());
+    public Map<String, Object> verifyFileUploadToken(String fileId, String sourceFileId, Integer fileType,
+                                                     Long resumeMessageId) {
+        Long senderId = UserHolder.getUser().getId();
+        String savedPath = null;
+        if (resumeMessageId != null) {
+            Message saved = getFileUploadMessage(fileId, sourceFileId, fileType, resumeMessageId, senderId);
+            savedPath = saved.getRemotePath();
+            // 合并成功但客户端丢失响应时，可直接继续投递这条消息。
+            if (canReuseFile(savedPath, fileType, saved.getFileSize())) {
+                return Map.of("alreadyUploaded", true, "minioFilePath", savedPath);
+            }
+            if (!savedPath.endsWith("/" + fileId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "该文件无法恢复上传，请重新发送");
+            }
+        } else if (sourceFileId != null && fileType != null && fileType >= 2 && fileType <= 5) {
+            String path = messageMapper.findSentFilePath(sourceFileId, senderId, fileType);
+            if (path != null && canReuseFile(path, fileType, null)) {
+                return Map.of("alreadyUploaded", true, "minioFilePath", path);
+            }
+        }
         // 创建凭证的redis目录
         String verifyKey = FILE_UPLOAD_VERIFY_KEY + fileId;
-        stringRedisTemplate.opsForValue().set(verifyKey, verify);
-        stringRedisTemplate.expire(verifyKey, FILE_UPLOAD_VERIFY_KEY_TTL, TimeUnit.MINUTES);
+        // 同一发送者续传时续期有效凭证，已开始的分片请求仍可使用它。
+        String owner = senderId.toString();
+        boolean sameOwner = owner.equals(stringRedisTemplate.opsForValue().get(verifyKey + ":owner"));
+        String verify = sameOwner ? stringRedisTemplate.opsForValue().get(verifyKey) : null;
+        if (verify == null) verify = String.valueOf(IdUtil.getSnowflakeNextId());
+        stringRedisTemplate.opsForValue().set(verifyKey, verify, FILE_UPLOAD_VERIFY_KEY_TTL, TimeUnit.MINUTES);
         // 创建该文件id的redis目录结构
         String fileIdKey = FILE_CHUNK_INDEX_KEY + fileId;
         // 分块索引不可能存在负数，因此使用-1创建索引
@@ -185,11 +214,45 @@ public class MessageServiceImpl implements MessageService {
         // 设置过期时间
         stringRedisTemplate.expire(fileIdKey, FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
         // 创建存入minio的文件路径
-        String minioFilePath = minIOFileStorgeUtil.buildFilePath(fileId);
+        String minioFilePath = savedPath;
+        if (minioFilePath == null && sameOwner) {
+            minioFilePath = stringRedisTemplate.opsForValue().get(verifyKey + ":path");
+        }
+        if (minioFilePath == null) minioFilePath = minIOFileStorgeUtil.buildFilePath(fileId);
         // 预览对象路径由服务端决定，客户端不能传入任意覆盖路径。
         stringRedisTemplate.opsForValue().set(verifyKey + ":path", minioFilePath,
-                FILE_UPLOAD_VERIFY_KEY_TTL, TimeUnit.MINUTES);
+                FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.opsForValue().set(verifyKey + ":owner", owner,
+                FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
         return Map.of("verify", verify, "minioFilePath", minioFilePath);
+    }
+
+    private Message getFileUploadMessage(String fileId, String sourceFileId, Integer fileType,
+                                         Long messageId, Long senderId) {
+        if (sourceFileId == null || fileType == null || fileType < 2 || fileType > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "续传请求缺少文件信息");
+        }
+        String expected = DigestUtils.md5DigestAsHex(
+                ("message:" + messageId + ":" + sourceFileId).getBytes(StandardCharsets.UTF_8));
+        if (!expected.equals(fileId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "上传任务与消息不匹配");
+        }
+        Message message = messageMapper.findFileUploadMessage(messageId, senderId, sourceFileId, fileType);
+        if (message == null || message.getRemotePath() == null || message.getRemotePath().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到可续传的文件消息");
+        }
+        return message;
+    }
+
+    private boolean canReuseFile(String path, Integer type, Long expectedSize) {
+        // 媒体秒传需要原文件和封面都存在，存储中的对象才是最终依据。
+        try {
+            long size = minIOFileStorgeUtil.getMessageFileSize(path, type);
+            return size > 0 && (expectedSize == null || size == expectedSize) &&
+                    (type > 3 || minIOFileStorgeUtil.getMessageFileSize(path + ".preview", type) > 0);
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 
     @Override
@@ -235,8 +298,23 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
-    public void updateSendStatus(String fileId, Integer sendStatus) {
-        messageMapper.updateSendStatus(fileId, sendStatus);
+    public void updateSendStatus(Long messageId, String fileId, Integer sendStatus) {
+        if (!Integer.valueOf(1).equals(sendStatus) && !Integer.valueOf(2).equals(sendStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件发送状态无效");
+        }
+        Long senderId = UserHolder.getUser().getId();
+        if (messageId == null) {
+            if (fileId == null || fileId.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "缺少文件消息 ID");
+            }
+            // 旧客户端只传文件 ID，只有能唯一定位消息时才允许更新。
+            List<Long> ids = messageMapper.findFileMessageIds(fileId, senderId);
+            if (ids.size() != 1) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "请使用消息 ID 更新文件状态");
+            }
+            messageId = ids.get(0);
+        }
+        messageMapper.updateSendStatus(messageId, senderId, sendStatus);
     }
 
     @Override
@@ -257,7 +335,7 @@ public class MessageServiceImpl implements MessageService {
         // 根据文件hash，查询该文件的上传凭证
         String verifyKey = FILE_UPLOAD_VERIFY_KEY + fileHash;
         String realVerify = stringRedisTemplate.opsForValue().get(verifyKey);
-        if (realVerify.isBlank() || !verify.equals(realVerify)) {
+        if (realVerify == null || !realVerify.equals(verify)) {
             // 没有该凭证
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "verify invalid");
         }
@@ -289,6 +367,9 @@ public class MessageServiceImpl implements MessageService {
         stringRedisTemplate.opsForZSet().add(key, chunkIndex.toString(), chunkIndex);
         // 设置过期时间
         stringRedisTemplate.expire(key, FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.expire(verifyKey, FILE_UPLOAD_VERIFY_KEY_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.expire(verifyKey + ":path", FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.expire(verifyKey + ":owner", FILE_CHUNK_INDEX_KEY_TTL, TimeUnit.MINUTES);
     }
 
     @Override
@@ -296,7 +377,7 @@ public class MessageServiceImpl implements MessageService {
         // 根据文件hash，查询该文件的上传凭证
         String verifyKey = FILE_UPLOAD_VERIFY_KEY + fileId;
         String realVerify = stringRedisTemplate.opsForValue().get(verifyKey);
-        if (realVerify.isBlank() || !verify.equals(realVerify)) {
+        if (realVerify == null || !realVerify.equals(verify)) {
             // 没有该凭证
             throw new RuntimeException("凭证不对");
         }
@@ -312,9 +393,44 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
+    @Transactional
     public void mergeFile(FileMessageDTO fileMessageDTO) {
+        Long versionOf = fileMessageDTO.getVersionOf();
+        if (versionOf != null) {
+            mergeFileVersion(fileMessageDTO, versionOf);
+            return;
+        }
+        mergeChunks(fileMessageDTO);
+    }
+
+    private void mergeFileVersion(FileMessageDTO file, Long messageId) {
+        MessageVO original = chatExtrasService.lockVersionTarget(messageId);
+        String fileId = file.getFileHash();
+        String name = file.getFileName();
+        Integer chunkCount = file.getChunkCount();
+        if (!Integer.valueOf(5).equals(file.getFileType()) || fileId == null || !fileId.matches("[0-9a-f]{32}")
+                || fileId.equals(original.getFileId()) || name == null || name.isBlank() || name.length() > 255
+                || name.contains("/") || name.contains("\\") || chunkCount == null || chunkCount < 1
+                || file.getVerify() == null || file.getMinioFilePath() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件版本信息无效");
+        }
+        String key = FILE_UPLOAD_VERIFY_KEY + fileId;
+        if (!file.getVerify().equals(stringRedisTemplate.opsForValue().get(key))
+                || !file.getMinioFilePath().equals(stringRedisTemplate.opsForValue().get(key + ":path"))
+                || !UserHolder.getUser().getId().toString().equals(stringRedisTemplate.opsForValue().get(key + ":owner"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "文件上传凭证无效");
+        }
+        // 原消息行锁串行登记版本，同一次合并请求重试时不重复新增版本。
+        if (chatExtrasMapper.hasVersion(messageId, fileId)) return;
+        String path = file.getMinioFilePath();
+        mergeChunks(file);
+        String url = minIOConfigProperties.getEndpoint() + "/" + minIOFileStorgeUtil.getBucketName(5) + "/" + path;
+        chatExtrasMapper.insertVersion(messageId, chatExtrasMapper.nextVersion(messageId), fileId, name,
+                minIOFileStorgeUtil.getMessageFileSize(path, 5), url);
+    }
+
+    private void mergeChunks(FileMessageDTO fileMessageDTO) {
         String fileHash = fileMessageDTO.getFileHash();
-        String fileName = fileMessageDTO.getFileName();
         Integer fileType = fileMessageDTO.getFileType();
         Integer chunkCount = fileMessageDTO.getChunkCount();
         // 创建存入minio的文件路径
@@ -323,8 +439,13 @@ public class MessageServiceImpl implements MessageService {
         String minioFileChunkPath = "file-chunk/" + fileHash + "/";
         // 合并文件分块
         minIOFileStorgeUtil.mergeFileChunks(minioFilePath, minioFileChunkPath, chunkCount, fileType);
-        // 清除分块文件
-        minIOFileStorgeUtil.clearChunkFlies(minioFileChunkPath, chunkCount, fileType);
+        try {
+            // 先移除已上传索引，再删分块，下一次发送不会跳过已删除的分块。
+            stringRedisTemplate.delete(FILE_CHUNK_INDEX_KEY + fileHash);
+            minIOFileStorgeUtil.clearChunkFlies(minioFileChunkPath, chunkCount, fileType);
+        } catch (RuntimeException e) {
+            log.warn("清理已合并的文件分块失败，fileId={}", fileHash, e);
+        }
     }
 
     @Override

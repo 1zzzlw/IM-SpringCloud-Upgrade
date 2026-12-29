@@ -136,4 +136,13 @@ public interface MomentsMapper {
      */
     void updateRewardAmount(Long momentId, java.math.BigDecimal amount);
 
+    int updateAcceptedComment(@Param("momentId") Long momentId, @Param("userId") Long userId,
+                              @Param("commentId") Long commentId);
+
+    MomentsCommentsVO getAcceptedComment(Long momentId);
+
+    java.util.Map<String, Object> getLinkedGroup(Long momentId);
+
+    boolean belongsToGroup(@Param("groupId") String groupId, @Param("userId") Long userId);
+
 }

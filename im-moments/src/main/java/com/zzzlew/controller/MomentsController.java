@@ -228,6 +228,13 @@ public class MomentsController {
         return Result.success();
     }
 
+    @PutMapping("/{momentId}/acceptedComment")
+    public Result<Object> acceptComment(@PathVariable Long momentId,
+                                        @RequestParam(required = false) Long commentId) {
+        momentsService.acceptComment(momentId, commentId);
+        return Result.success();
+    }
+
     @Operation(summary = "按正文搜索帖子")
     @GetMapping("/search")
     public Result<PageResult<MomentsVO>> search(@RequestParam String keyword,

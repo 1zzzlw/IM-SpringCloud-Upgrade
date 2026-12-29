@@ -35,6 +35,8 @@ public class MomentsDTO {
      */
     private String content;
 
+    private String linkedGroupId;
+
     /**
      * 发布时间
      */

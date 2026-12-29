@@ -37,4 +37,8 @@ public class FileMessageDTO implements Serializable {
      * 分块数量
      */
     private Integer chunkCount;
+
+    private Long versionOf;
+
+    private String verify;
 }

@@ -1,6 +1,8 @@
 package com.zzzlew.domain.vo;
 
 import lombok.Data;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,6 +16,8 @@ public class WalletRecordVO {
      */
     private Integer type;
     private String typeDesc;
+    // 钱包流水关联的业务 ID 可能超过 JavaScript 能精确表示的整数范围。
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long businessId;
     private BigDecimal beforeBalance;
     private BigDecimal afterBalance;

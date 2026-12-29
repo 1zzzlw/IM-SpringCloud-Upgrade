@@ -83,9 +83,12 @@ public class MessageController {
      */
     @Operation(summary = "获取文件的上传凭证")
     @GetMapping("/verifyUploadToken/{fileId}")
-    public Result<Map<String, Object>> verifyFileUploadToken(@PathVariable("fileId") String fileId) {
+    public Result<Map<String, Object>> verifyFileUploadToken(@PathVariable("fileId") String fileId,
+                                                             @RequestParam(required = false) String sourceFileId,
+                                                             @RequestParam(required = false) Integer fileType,
+                                                             @RequestParam(required = false) Long resumeMessageId) {
         log.info("验证文件上传token是否有效：{}", fileId);
-        Map<String, Object> map = messageService.verifyFileUploadToken(fileId);
+        Map<String, Object> map = messageService.verifyFileUploadToken(fileId, sourceFileId, fileType, resumeMessageId);
         return Result.success(map);
     }
 
@@ -150,10 +153,10 @@ public class MessageController {
      */
     @Operation(summary = "更新文件消息发送状态")
     @PutMapping("/updateFileSendStatus")
-    public Result<Object> updateFileSendStatus(@RequestParam("fileId") String fileId,
+    public Result<Object> updateFileSendStatus(@RequestParam(value = "messageId", required = false) Long messageId,
+                                               @RequestParam(value = "fileId", required = false) String fileId,
                                                @RequestParam("sendStatus") Integer sendStatus) {
-        log.info("更新消息发送状态：{}, {}", fileId, sendStatus);
-        messageService.updateSendStatus(fileId, sendStatus);
+        messageService.updateSendStatus(messageId, fileId, sendStatus);
         return Result.success();
     }
 

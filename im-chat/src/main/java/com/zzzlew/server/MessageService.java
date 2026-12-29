@@ -75,15 +75,16 @@ public interface MessageService {
      * @param fileId 文件id
      * @return 凭证id
      */
-    Map<String, Object> verifyFileUploadToken(String fileId);
+    Map<String, Object> verifyFileUploadToken(String fileId, String sourceFileId, Integer fileType, Long resumeMessageId);
 
     /**
      * 更新文件消息发送状态
      *
-     * @param fileId     文件消息id
+     * @param messageId  消息 ID
+     * @param fileId     旧客户端的文件 ID
      * @param sendStatus 发送状态
      */
-    void updateSendStatus(String fileId, Integer sendStatus);
+    void updateSendStatus(Long messageId, String fileId, Integer sendStatus);
 
 
     /**

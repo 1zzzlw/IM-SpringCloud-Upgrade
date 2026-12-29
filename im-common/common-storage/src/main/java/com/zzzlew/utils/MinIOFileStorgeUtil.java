@@ -147,6 +147,8 @@ public class MinIOFileStorgeUtil {
             e.printStackTrace();
             log.error("上传文件出错,bucket:{},objectName:{},错误信息:{}", getBucketName(fileType), minioFileChunkPath,
                     e.getMessage());
+            // 写对象失败时不能让调用方记录一个并不存在的分块。
+            throw new IllegalStateException("上传文件分块失败", e);
         }
     }
 
@@ -203,6 +205,14 @@ public class MinIOFileStorgeUtil {
             log.error("清除文件分块出错,bucket:{},objectName:{},错误信息:{}", getBucketName(fileType), minioFileChunkPath,
                     e.getMessage());
             throw new RuntimeException(e);
+        }
+    }
+
+    public long getMessageFileSize(String path, Integer fileType) {
+        try {
+            return minioClient.statObject(StatObjectArgs.builder().bucket(getBucketName(fileType)).object(path).build()).size();
+        } catch (Exception e) {
+            throw new IllegalStateException("无法读取已上传的文件", e);
         }
     }
 

@@ -139,4 +139,5 @@ public interface MomentsService {
      * @param amount   打赏金额
      */
     void reward(Long momentId, java.math.BigDecimal amount);
+    void acceptComment(Long momentId, Long commentId);
 }

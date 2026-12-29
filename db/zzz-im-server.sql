@@ -187,7 +187,8 @@ CREATE TABLE `message`  (
   INDEX `idx_send_time`(`send_time` ASC) USING BTREE COMMENT '按时间排序消息',
   INDEX `idx_conversation_id_send_time`(`conversation_id` ASC, `send_time` ASC) USING BTREE COMMENT '加载最新消息时的联合索引',
   INDEX `idx_file_id`(`file_id` ASC) USING BTREE COMMENT '文件的唯一id索引',
-  INDEX `idx_sender_id_conversation_id`(`conversation_id` ASC, `sender_id` ASC) USING BTREE COMMENT '会话id和发送id的联合索引，用于清空聊天记录'
+  INDEX `idx_sender_id_conversation_id`(`conversation_id` ASC, `sender_id` ASC) USING BTREE COMMENT '会话id和发送id的联合索引，用于清空聊天记录',
+  INDEX `idx_message_quote`(`conversation_id`, `quote_msg_id`, `id`)
 ) ENGINE = InnoDB AUTO_INCREMENT = 7520651538620063887 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '消息表（单聊/群聊通用）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -226,6 +227,8 @@ CREATE TABLE `moments`  (
   `like_count` int NULL DEFAULT 0,
   `comment_count` int NULL DEFAULT 0,
   `reward_amount` decimal(18, 2) NULL DEFAULT 0.00 COMMENT '打赏总金额',
+  `accepted_comment_id` bigint NULL,
+  `linked_group_id` varchar(64) COLLATE utf8mb4_unicode_ci NULL,
   `is_deleted` tinyint(3) UNSIGNED ZEROFILL NULL DEFAULT 000 COMMENT '0 未删除，1 软删除',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 105 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '朋友圈' ROW_FORMAT = Dynamic;
@@ -349,5 +352,27 @@ CREATE TABLE `wallet_record`  (
   INDEX `idx_user_id`(`user_id` ASC) USING BTREE,
   INDEX `idx_business_id`(`business_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 22 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '钱包流水表' ROW_FORMAT = Dynamic;
+
+CREATE TABLE IF NOT EXISTS moment_group_join_request (
+  group_id VARCHAR(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  applicant_id BIGINT NOT NULL,
+  moment_id BIGINT UNSIGNED NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, applicant_id),
+  INDEX idx_group_requests (group_id, status, requested_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS message_file_version (
+  message_id BIGINT NOT NULL,
+  version_number INT NOT NULL,
+  file_id VARCHAR(64) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_size BIGINT NOT NULL,
+  remote_url VARCHAR(512) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (message_id, version_number),
+  UNIQUE KEY uk_message_version_file (message_id, file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

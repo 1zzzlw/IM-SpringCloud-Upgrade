@@ -4,6 +4,7 @@ package com.zzzlew.mapper;
 import com.zzzlew.domain.dto.MessageDTO;
 import com.zzzlew.domain.entity.Message;
 import com.zzzlew.domain.vo.MessageVO;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -52,10 +53,20 @@ public interface MessageMapper {
     /**
      * 更新文件消息发送状态
      *
-     * @param fileId     文件消息id
+     * @param messageId  消息 ID
+     * @param senderId   发送者 ID
      * @param sendStatus 发送状态
      */
-    void updateSendStatus(String fileId, Integer sendStatus);
+    void updateSendStatus(@Param("messageId") Long messageId, @Param("senderId") Long senderId,
+                          @Param("sendStatus") Integer sendStatus);
+
+    List<Long> findFileMessageIds(@Param("fileId") String fileId, @Param("senderId") Long senderId);
+
+    String findSentFilePath(@Param("fileId") String fileId, @Param("senderId") Long senderId,
+                            @Param("fileType") Integer fileType);
+
+    Message findFileUploadMessage(@Param("messageId") Long messageId, @Param("senderId") Long senderId,
+                                  @Param("fileId") String fileId, @Param("fileType") Integer fileType);
 
     /**
      * 清空历史消息

@@ -44,7 +44,7 @@ public class RedisConstant {
 
     // 分块文件目录的键
     public static final String FILE_CHUNK_INDEX_KEY = "file:chunk:index:";
-    public static final Long FILE_CHUNK_INDEX_KEY_TTL = 5L;
+    public static final Long FILE_CHUNK_INDEX_KEY_TTL = 60L;
 
     public static final String USER_OFFLINE_INFO_KEY = "user:offline:quitTime";
 

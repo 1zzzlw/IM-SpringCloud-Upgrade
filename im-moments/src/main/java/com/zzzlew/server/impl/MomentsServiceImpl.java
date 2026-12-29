@@ -105,6 +105,7 @@ public class MomentsServiceImpl implements MomentsService {
         momentsDTO.setUserId(userBaseDTO.getId());
         momentsDTO.setUsername(userBaseDTO.getUsername());
         momentsDTO.setAvatar(userBaseDTO.getAvatar());
+        checkLinkedGroup(momentsDTO);
         // 插入数据库
         momentsMapper.insert(momentsDTO);
         // 维护Redis中存储最新帖子的排行榜
@@ -568,6 +569,7 @@ public class MomentsServiceImpl implements MomentsService {
                 updateCount(Collections.singletonList(momentsVO));
                 // 刷新当前用户的点赞状态
                 isMomentLiked(Collections.singletonList(momentsVO));
+                fillPostDetails(momentsVO);
             }
 
             return momentsVO;
@@ -575,7 +577,9 @@ public class MomentsServiceImpl implements MomentsService {
         } catch (Exception e) {
             log.error("查询帖子失败，momentId: {}", momentId, e);
             // 降级：直接查数据库
-            return momentsMapper.getById(momentId);
+            MomentsVO post = momentsMapper.getById(momentId);
+            if (post != null) fillPostDetails(post);
+            return post;
         }
     }
 
@@ -837,7 +841,32 @@ public class MomentsServiceImpl implements MomentsService {
     @Override
     public void update(MomentsDTO momentsDTO) {
         requireMomentOwner(momentsDTO.getId());
+        checkLinkedGroup(momentsDTO);
         momentsMapper.update(momentsDTO);
+        stringRedisTemplate.delete(MOMENTS_INFO_LIST_KEY + momentsDTO.getId());
+    }
+
+    private void checkLinkedGroup(MomentsDTO post) {
+        String groupId = post.getLinkedGroupId();
+        if (groupId == null) return;
+        post.setLinkedGroupId(groupId.trim());
+        if (!post.getLinkedGroupId().isEmpty()
+                && !momentsMapper.belongsToGroup(post.getLinkedGroupId(), UserHolder.getUser().getId())) {
+            throw new BaseException("只能关联自己已加入的群聊");
+        }
+    }
+
+    private void fillPostDetails(MomentsVO post) {
+        post.setAcceptedComment(momentsMapper.getAcceptedComment(post.getId()));
+        post.setLinkedGroup(momentsMapper.getLinkedGroup(post.getId()));
+    }
+
+    @Override
+    public void acceptComment(Long momentId, Long commentId) {
+        requireMomentOwner(momentId);
+        if (momentsMapper.updateAcceptedComment(momentId, UserHolder.getUser().getId(), commentId) == 0) {
+            throw new BaseException("该回复不属于当前帖子或已删除");
+        }
     }
 
     @Override

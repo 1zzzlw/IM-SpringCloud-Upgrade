@@ -63,4 +63,8 @@ public class MomentsVO {
      * 累计打赏金额
      */
     private java.math.BigDecimal rewardAmount;
+
+    private MomentsCommentsVO acceptedComment;
+
+    private java.util.Map<String, Object> linkedGroup;
 }

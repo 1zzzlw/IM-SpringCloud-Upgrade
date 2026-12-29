@@ -5,8 +5,8 @@
 
     <!--插入后自动把数据库自增 ID 回填到实体类的 id 字段-->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into moments(user_id, username, avatar, content)
-        values (#{userId}, #{username}, #{avatar}, #{content})
+        insert into moments(user_id, username, avatar, content, linked_group_id)
+        values (#{userId}, #{username}, #{avatar}, #{content}, nullif(#{linkedGroupId}, ''))
     </insert>
 
     <select id="listByNew" resultType="com.zzzlew.domain.vo.MomentsVO">
@@ -114,9 +114,42 @@
 
     <update id="update">
         update moments
-        set content = #{content}
+        <set>
+            content = #{content},
+            <if test="linkedGroupId != null">
+                linked_group_id = nullif(#{linkedGroupId}, ''),
+            </if>
+        </set>
         where id = #{id}
     </update>
+
+    <update id="updateAcceptedComment">
+        update moments set accepted_comment_id = #{commentId}
+        where id = #{momentId} and user_id = #{userId} and is_deleted = 0
+        <if test="commentId != null">
+            and exists (select 1 from moment_comments
+                        where id = #{commentId} and moment_id = #{momentId} and is_deleted = 0)
+        </if>
+    </update>
+
+    <select id="getAcceptedComment" resultType="com.zzzlew.domain.vo.MomentsCommentsVO">
+        select c.* from moments m join moment_comments c on c.id = m.accepted_comment_id and c.moment_id = m.id
+        where m.id = #{momentId} and m.is_deleted = 0 and c.is_deleted = 0
+    </select>
+
+    <select id="getLinkedGroup" resultType="map">
+        select g.id, g.group_name as name, g.group_avatar as avatar
+        from moments m join group_conversation g on g.id = m.linked_group_id
+        join group_member author on author.group_id = g.id and author.user_id = m.user_id
+        where m.id = #{momentId} and m.is_deleted = 0
+    </select>
+
+    <select id="belongsToGroup" resultType="boolean">
+        select exists (
+            select 1 from group_member gm join group_conversation g on g.id = gm.group_id
+            where gm.group_id = #{groupId} and gm.user_id = #{userId}
+        )
+    </select>
 
     <delete id="delete">
         delete
