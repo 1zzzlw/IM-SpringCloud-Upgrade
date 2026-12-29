@@ -1,9 +1,0 @@
-im:
-  mysql:
-    host: 47.111.22.183
-  redis:
-    host: 47.111.22.183
-  minio:
-    endpoint: http://47.111.22.183:9000
-  nacos:
-    host: 47.111.22.183
