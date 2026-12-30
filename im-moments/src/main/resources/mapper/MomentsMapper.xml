@@ -29,7 +29,7 @@
     </select>
 
     <select id="selectByIds" resultType="com.zzzlew.domain.vo.MomentsVO">
-        select * from moments where id in
+        select * from moments where is_deleted = 0 and id in
         <foreach item="item" collection="missingIds" separator="," open="(" close=")">
             #{item}
         </foreach>
@@ -49,6 +49,14 @@
         from moments
         where is_deleted = 0
         order by like_count DESC
+    </select>
+
+    <select id="listHotRankEntries" resultType="com.zzzlew.domain.vo.MomentsVO">
+        select id, like_count
+        from moments
+        where id &gt; #{lastId} and is_deleted = 0
+        order by id
+        limit #{limit}
     </select>
 
     <select id="search" resultType="com.zzzlew.domain.vo.MomentsVO">

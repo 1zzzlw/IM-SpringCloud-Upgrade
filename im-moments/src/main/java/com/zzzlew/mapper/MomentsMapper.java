@@ -104,6 +104,8 @@ public interface MomentsMapper {
      */
     Page<MomentsVO> listByHot();
 
+    List<MomentsVO> listHotRankEntries(@Param("lastId") long lastId, @Param("limit") int limit);
+
     Page<MomentsVO> search(@Param("keyword") String keyword, @Param("hot") boolean hot);
 
     /**

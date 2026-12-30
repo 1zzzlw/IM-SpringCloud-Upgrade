@@ -21,8 +21,11 @@ import com.zzzlew.utils.UserHolder;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,6 +72,7 @@ public class MomentsServiceImpl implements MomentsService {
 
     // ZSet 最新帖子列表最大保留条数
     private static final long MOMENTS_LIST_NEW_MAX_SIZE = 2000L;
+    private static final int HOT_RANK_BACKFILL_BATCH_SIZE = 500;
 
     /**
      * 上传图片
@@ -112,6 +116,8 @@ public class MomentsServiceImpl implements MomentsService {
         long score = momentsDTO.getId();
         String momentsId = String.valueOf(momentsDTO.getId());
         stringRedisTemplate.opsForZSet().add(MOMENTS_LIST_NEW_KEY, momentsId, score);
+        // 点赞可能抢先写入热榜，只在帖子尚未入榜时设置初始分。
+        stringRedisTemplate.opsForZSet().addIfAbsent(MOMENTS_LIST_HOT_KEY, momentsId, 0);
         // 只保留最新的 N 条，超出的旧帖子降级到 DB 查询
         Long size = stringRedisTemplate.opsForZSet().zCard(MOMENTS_LIST_NEW_KEY);
         if (size != null && size > MOMENTS_LIST_NEW_MAX_SIZE) {
@@ -240,8 +246,10 @@ public class MomentsServiceImpl implements MomentsService {
                 Page<MomentsVO> pageData = momentsMapper.listByHot();
 
                 // 预热热度排行榜
-                if (!pageData.isEmpty()) {
-                    replenishHotRank(pageData.getResult());
+                try {
+                    addMissingHotRankEntries(pageData.getResult());
+                } catch (RuntimeException e) {
+                    log.warn("预热热度排行榜失败", e);
                 }
 
                 isMomentLiked(pageData.getResult());
@@ -327,23 +335,35 @@ public class MomentsServiceImpl implements MomentsService {
     }
 
     /**
-     * 预热热度排行榜（用于 Redis 为空时的初始化）
+     * 启动时按帖子 ID 分批补齐历史热榜，保留 Redis 中已存在的实时点赞分数。
      */
-    private void replenishHotRank(List<MomentsVO> data) {
-        if (data == null || data.isEmpty()) {
+    @EventListener(ApplicationReadyEvent.class)
+    public void backfillHotRank() {
+        long lastId = 0;
+        try {
+            while (true) {
+                List<MomentsVO> batch = momentsMapper.listHotRankEntries(lastId, HOT_RANK_BACKFILL_BATCH_SIZE);
+                if (batch.isEmpty()) {
+                    break;
+                }
+                addMissingHotRankEntries(batch);
+                lastId = batch.get(batch.size() - 1).getId();
+            }
+        } catch (RuntimeException e) {
+            log.warn("补齐热度排行榜失败，最后完成的帖子 ID: {}", lastId, e);
+        }
+    }
+
+    private void addMissingHotRankEntries(List<MomentsVO> posts) {
+        if (posts.isEmpty()) {
             return;
         }
-
-        try {
-            for (MomentsVO moment : data) {
-                String momentId = String.valueOf(moment.getId());
-                double score = moment.getLikeCount(); // 使用点赞数作为热度分数
-                stringRedisTemplate.opsForZSet().add(MOMENTS_LIST_HOT_KEY, momentId, score);
-            }
-            log.info("预热热度排行榜成功，数据量: {}", data.size());
-        } catch (Exception e) {
-            log.error("预热热度排行榜失败", e);
+        Set<TypedTuple<String>> entries = new HashSet<>(posts.size());
+        for (MomentsVO post : posts) {
+            double score = Objects.requireNonNullElse(post.getLikeCount(), 0);
+            entries.add(TypedTuple.of(String.valueOf(post.getId()), score));
         }
+        stringRedisTemplate.opsForZSet().addIfAbsent(MOMENTS_LIST_HOT_KEY, entries);
     }
 
     /**
