@@ -17,7 +17,6 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.List;
@@ -76,7 +75,7 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
             Long userId = userInfo.getId();
             // 确认凭据仍有效。如果 Access Token 已失效或被同端新登录替换，拒绝登记。
             // 登记连接。记录该用户的 desktop 或 app 连接在哪个 Netty 节点，并写入在线状态和连接存活标记。同端重连会覆盖原来的路由。
-            // 返回登记结果。1 表示此前没有设备路由，Java 会检查离线消息并通知好友上线。0 表示已有路由，只更新设备在线状态。-1 表示凭据无效，Java 会关闭连接。
+            // 返回 1 表示此前没有设备路由，0 表示已有路由。两种情况都补推离线消息，只有 1 会通知好友上线。
             Long first = DevicePresence.register(stringRedisTemplate, userId, ctx.channel());
             if (first == null || first < 0) {
                 ctx.close();
@@ -84,17 +83,16 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
             }
 
             ChannelManageUtil.register(ctx.channel());
-            // 通知电脑端该用户的手机端上线，或通知手机端该用户的电脑端上线
+            // 给刚建好的连接发送该账号的设备在线快照，例如让桌面端知道同账号的 App 是否在线。
             DevicePresence.pushSnapshot(stringRedisTemplate, ctx.channel());
 
+            // 短断线重连只走 WS 握手。旧路由可能尚未清理，已有路由时也检查 Redis 暂存。
+            pushOfflineMessages(userId, ctx.channel());
+
             if (first == 0) {
+                // 该账号此前已有设备路由，通知在线连接重新查询 Redis，让其他端也能刷新设备状态。
                 mqMessagePublish.sendToCluster(MessageResult.single(new DevicePresenceResponseVO(), userId));
                 return;
-            }
-
-            if (hasOfflineMessages(userId)) {
-                log.info("用户 {} 有离线消息，开始推送", userId);
-                pushOfflineMessages(userId, ctx.channel());
             }
 
             String key = USER_FRIEND_LIST_KEY + userId;
@@ -121,24 +119,13 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
     public void pushOfflineMessages(Long userId, Channel channel) {
         String offlineMessageKey = USER_OFFLINE_MESSAGE_CONTENT_KEY + userId;
 
-        // 使用Pipeline批量获取，减少网络开销
-        List<Object> results = stringRedisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            // 获取所有消息
-            connection.zRange(offlineMessageKey.getBytes(), 0, -1);
-            // 删除key
-            connection.del(offlineMessageKey.getBytes());
-            return null;
-        });
-
-        // stringRedisTemplate 会自动把 byte[] 转成 String，所以这里是 Set<String>
-        @SuppressWarnings("unchecked") Set<String> messageJsonSet = (Set<String>) results.get(0);
+        var offlineMessages = stringRedisTemplate.opsForZSet();
+        Set<String> messageJsonSet = offlineMessages.range(offlineMessageKey, 0, -1);
 
         if (messageJsonSet == null || messageJsonSet.isEmpty()) {
             return;
         }
 
-        // 推送消息
-        int pushCount = 0;
         for (String messageJson : messageJsonSet) {
             // 检查 Channel 是否活跃
             if (!channel.isActive()) {
@@ -148,23 +135,19 @@ public class ConnectSuccessMessageHandler extends ChannelInboundHandlerAdapter {
 
             try {
                 Message message = parse(messageJson);
-                channel.writeAndFlush(message);
-                pushCount++;
+                // 每次写成功后只移除对应消息。再次断线时，未写出的消息在原 TTL 内仍可补推。
+                channel.writeAndFlush(message).addListener(future -> {
+                    if (!future.isSuccess()) return;
+                    try {
+                        offlineMessages.remove(offlineMessageKey, messageJson);
+                    } catch (RuntimeException e) {
+                        log.warn("移除已推送的离线消息失败，用户 {}", userId, e);
+                    }
+                });
             } catch (Exception e) {
                 log.error("推送离线消息失败，messageJson: {}", messageJson, e);
             }
         }
-
-        log.info("用户 {} 的 {} 条离线消息已推送", userId, pushCount);
-    }
-
-    /**
-     * 检查是否有离线消息
-     */
-    public boolean hasOfflineMessages(Long userId) {
-        String offlineMessageKey = USER_OFFLINE_MESSAGE_CONTENT_KEY + userId;
-        Long count = stringRedisTemplate.opsForZSet().size(offlineMessageKey);
-        return count != null && count > 0;
     }
 
     public Message parse(String json) {

@@ -171,6 +171,12 @@ public class UserController {
         return Result.success();
     }
 
+    /**
+     * 退出当前端登录
+     *
+     * @param token Authorization 请求头中的 Refresh Token，可带 Bearer 前缀
+     * @return 退出结果
+     */
     @PostMapping("/logout")
     public Result<String> logout(@RequestHeader(value = "Authorization", defaultValue = "") String token) {
         userService.logout(rawToken(token));

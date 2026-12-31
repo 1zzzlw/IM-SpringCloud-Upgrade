@@ -22,8 +22,12 @@ end
 local accessPrefix = 'login:user:Info:accessToken:'
 local refreshPrefix = 'login:user:Info:refreshToken:'
 local oldAccess = redis.call('HGET', KEYS[1], 'access')
-if oldAccess then redis.call('DEL', accessPrefix .. oldAccess) end
-if oldRefresh then redis.call('DEL', refreshPrefix .. oldRefresh) end
+if oldAccess then
+    redis.call('DEL', accessPrefix .. oldAccess)
+end
+if oldRefresh then
+    redis.call('DEL', refreshPrefix .. oldRefresh)
+end
 
 if ARGV[1] == '' then
     redis.call('DEL', KEYS[1])
@@ -50,7 +54,7 @@ if oldConnectionId then
         local ok, routes = pcall(cjson.decode, encodedRoutes)
         local route = ok and type(routes) == 'table' and routes[ARGV[7]]
         if type(route) == 'table' and route[2] == oldConnectionId and type(route[1]) == 'string' then
-            redis.pcall('PUBLISH', ARGV[10] .. route[1], cjson.encode({ARGV[11], oldConnectionId}))
+            redis.pcall('PUBLISH', ARGV[10] .. route[1], cjson.encode({ ARGV[11], oldConnectionId }))
         end
     end
 end

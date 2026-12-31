@@ -65,8 +65,9 @@ public class NettyWebSocketServer {
         // 打印简要平台信息
         log.info(NettyPlatformOptimizer.getPlatformOptimizationTips());
 
-        // 初始化MQ消息队列
+        // 初始化当前 Netty 节点的 RabbitMQ 消息队列
         initNettyRabbitMQ();
+        // 订阅当前 Netty 节点的 Redis 顶号通知频道
         broadCastListener.listenForSessionReplacement(NETTY_CLUSTER_ID);
         // 启动服务
         run();

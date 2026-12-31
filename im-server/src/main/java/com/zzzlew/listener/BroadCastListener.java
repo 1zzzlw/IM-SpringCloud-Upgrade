@@ -30,6 +30,7 @@ import static com.zzzlew.constant.RedisConstant.SYSTEM_MESSAGE_BROADCAST;
 @Slf4j
 @Configuration
 public class BroadCastListener {
+    // 顶号通知状态码
     private static final int SESSION_REPLACED_CLOSE_CODE = 4001;
 
     @Resource
@@ -55,16 +56,34 @@ public class BroadCastListener {
         });
     }
 
+    /**
+     * 订阅当前 Netty 节点的 Redis 顶号频道 {@code im:session:replaced:<nodeId>}。
+     * 收到 im-auth 发布的通知后，交由 {@link #closeReplacedConnection(String)} 处理。
+     *
+     * @param nodeId 当前 Netty 节点的集群 ID
+     */
     public void listenForSessionReplacement(String nodeId) {
+        // StringCodec.INSTANCE：
+        // 发送时：把 Java 的 String 编码成字节数组
+        // 接收时：把字节数组解码回 String
         RTopic topic = redissonClient.getTopic(SESSION_REPLACED_CHANNEL_PREFIX + nodeId, StringCodec.INSTANCE);
         topic.addListener(String.class, (channel, notice) -> closeReplacedConnection(notice));
     }
 
+    /**
+     * 从该用户在本机的活动连接中匹配旧连接 ID，向命中的连接发送关闭码为 {@code 4001} 的
+     * WebSocket 关闭帧，并在写操作完成后关闭连接。
+     *
+     * @param notice 顶号通知，格式为 JSON 数组 {@code [userId, oldConnectionId]}
+     */
     private void closeReplacedConnection(String notice) {
+        // 解析为 JSONArray，继承自 List<Object>
         var target = JSON.parseArray(notice);
         Long userId = target.getLong(0);
         String connectionId = target.getString(1);
+        // 遍历该用户ID下连接的所有 channel
         for (Channel channel : ChannelManageUtil.getChannels(userId)) {
+            // 判断 connectionId 是否一致
             if (!channel.isActive() || !channel.id().asLongText().equals(connectionId)) continue;
             channel.writeAndFlush(new CloseWebSocketFrame(SESSION_REPLACED_CLOSE_CODE, "session_replaced"))
                     .addListener(ChannelFutureListener.CLOSE);

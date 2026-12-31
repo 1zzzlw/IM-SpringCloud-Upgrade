@@ -50,13 +50,15 @@ public class RedisConstant {
 
     public static final String SYSTEM_MESSAGE_BROADCAST = "system:message:broadcast";
 
+    // Redis 顶号通知频道前缀，拼接目标 Netty 节点的 clusterId 后得到完整频道名
     public static final String SESSION_REPLACED_CHANNEL_PREFIX = "im:session:replaced:";
+
     public static final String USER_CLUSTER_MAPPING_KEY = "netty:websocket:cluster:info";
     public static final String USER_CONNECTION_MAPPING_KEY = "netty:websocket:connection:info";
 
     // 用户离线消息存储的集合
     public static final String USER_OFFLINE_MESSAGE_CONTENT_KEY = "user:offline:message:content:";
-    public static final Long USER_OFFLINE_MESSAGE_KEY_TTL = 20L;
+    public static final Long USER_OFFLINE_MESSAGE_KEY_TTL = 30L;
 
     // 朋友圈相关key
     public static final String MOMENTS_INFO_LIST_KEY = "moments:list:info:";

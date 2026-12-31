@@ -70,6 +70,11 @@ public interface UserService {
      */
     void refreshToken(String token, Long userId, String deviceId, HttpServletResponse response);
 
+    /**
+     * 撤销 Refresh Token 对应端的登录会话
+     *
+     * @param token 当前端的 Refresh Token
+     */
     void logout(String token);
 
     /**

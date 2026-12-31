@@ -40,6 +40,18 @@ public class DevicePresence {
         return script;
     }
 
+    /**
+     * WebSocket 握手完成后，执行 {@code register_device_presence.lua} 原子校验并登记连接。
+     * 1. 脚本通过 {@code LOGIN_USERINFO_ACCESSTOKEN_KEY + accessToken} 检查 im-auth 写入的凭据是否仍存在，
+     * 再确认它仍是该端会话的当前 Access Token，避免握手期间被替换的凭据登记旧连接。
+     * 为什么要校验：假设 B 刚通过握手前的校验，还没登记路由，C 又用同一账号从桌面端登录了。
+     * 这时 Redis 里的桌面端凭据已经换成 token-C。B 到 register() 时，Lua 会拒绝登记，返回 -1，im-server 随后关闭 B 的连接。
+     * 2. 校验通过后，把本节点 ID 和连接 ID 写入 {@code USER_CLUSTER_MAPPING_KEY} 中对应端的路由，
+     * 保留其他端的路由。随后更新在线用户集合及其过期时间，写入带过期时间的连接存活标记，
+     * 并把连接 ID 写回该端会话，供后续识别当前连接。
+     *
+     * @return -1 表示凭据校验失败，调用方关闭连接。1 表示登记前没有设备路由，0 表示已有路由。
+     */
     public static Long register(StringRedisTemplate redis, Long userId, Channel channel) {
         String deviceId = ChannelManageUtil.getDeviceId(channel);
         String accessToken = ChannelManageUtil.getAccessToken(channel);
@@ -65,17 +77,28 @@ public class DevicePresence {
         }
     }
 
+    /**
+     * 查询该账号的桌面端和 App 是否在线，向指定连接推送一份设备在线快照。
+     * 握手完成后用于初始化状态，收到心跳或跨节点通知时用于刷新状态。
+     *
+     * @param redis 用于查询连接路由、端会话和连接存活标记
+     * @param channel 接收快照的 WebSocket 连接
+     */
     public static void pushSnapshot(StringRedisTemplate redis, Channel channel) {
-        // 跨节点通知只触发重查。同一连接串行读取并发送，避免迟到的通知恢复旧状态。
+        // 心跳和 MQ 通知可能从不同线程触发。交给该连接的 EventLoop，依次完成查询、比较和写出。
         channel.eventLoop().execute(() -> {
             try {
+                // 连接可写且仍与该端会话的当前 connectionId 匹配时，才发送状态。
                 if (!channel.isWritable() || !ChannelManageUtil.isCurrent(channel, redis)) return;
                 Long userId = ChannelManageUtil.getUser(channel).getId();
+                // MQ 通知只触发重查。即使通知迟到，也按任务执行时 Redis 中的状态生成快照。
                 DevicePresenceResponseVO snapshot = snapshot(redis, userId);
+                // 每条连接各自记录最近一次提交写入的快照，状态完全相同时跳过本次推送。
                 var last = channel.attr(LAST_SNAPSHOT);
                 if (snapshot.equals(last.get())) return;
                 last.set(snapshot);
                 channel.writeAndFlush(snapshot).addListener(future -> {
+                    // 写失败时清除本次记录，让下次触发可以重发。若已有更新的快照，保留新记录。
                     if (!future.isSuccess()) last.compareAndSet(snapshot, null);
                 });
             } catch (RuntimeException e) {
@@ -86,12 +109,14 @@ public class DevicePresence {
 
     private static DevicePresenceResponseVO snapshot(StringRedisTemplate redis, Long userId) {
         DevicePresenceResponseVO snapshot = new DevicePresenceResponseVO();
+        // 默认两端均为离线。先按用户查找桌面端和 App 对应的连接路由。
         Object encodedRoutes = redis.opsForHash().get(USER_CLUSTER_MAPPING_KEY, userId.toString());
         if (encodedRoutes == null || !encodedRoutes.toString().startsWith("{")) return snapshot;
         JSONObject routes = JSON.parseObject(encodedRoutes.toString());
         List<String> devices = List.of(DESKTOP_CLIENT, APP_CLIENT).stream().filter(routes::containsKey).toList();
         if (devices.isEmpty()) return snapshot;
 
+        // 路由里的连接 ID 用来拼出存活键。批量查到某端的存活键仍存在时，才将该端标为在线。
         List<String> keys = devices.stream().map(id -> CONNECTION_KEY_PREFIX + routes.getJSONArray(id).getString(1)).toList();
         List<String> live = redis.opsForValue().multiGet(keys);
         for (int i = 0; i < devices.size(); i++) {

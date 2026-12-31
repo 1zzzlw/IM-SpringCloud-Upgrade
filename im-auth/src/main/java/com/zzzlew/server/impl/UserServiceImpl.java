@@ -366,10 +366,18 @@ public class UserServiceImpl implements UserService {
         response.setHeader("refreshtoken", tokens.getRefreshToken());
     }
 
+    /**
+     * 校验 Refresh Token 并删除其对应端的双 Token 记录和登录会话
+     *
+     * @param token 当前端的 Refresh Token
+     */
     @Override
     public void logout(String token) {
+        // 校验 Refresh Token 及其 Redis 记录，从凭据中确定用户和端类型。
         Claims claims = refreshClaims(token, null);
         Long userId = Long.valueOf(claims.get(JwtClaimsConstant.USER_ID).toString());
+        // 传入空的新 Token 进入退出分支。Lua 复核该端仍绑定传入的 Refresh Token，
+        // 再原子删除凭据和会话，防止迟到的退出请求删掉同端新登录的会话。
         updateDeviceTokens(userId, claimedSlot(claims, null), token, "", "", "", false);
     }
 
@@ -450,6 +458,17 @@ public class UserServiceImpl implements UserService {
         return tokenResult;
     }
 
+    /**
+     * 执行 {@code login_token_atomic_operation.lua}，在一次原子操作中更新指定端的登录凭据。
+     * 1. 当 {@code expectedRefresh} 非空时，先确认它仍是该端当前的 Refresh Token，
+     * 并且对应的 Redis 记录仍存在。校验失败返回 0，Java 将其按 Token 过期处理。
+     * 2. 校验通过后删除已有的旧双 Token 记录。退出时传入空 Access Token，脚本删除该端会话。
+     * 登录和刷新时则写入新的会话凭据，在两条 Token 记录中保存用户信息和端类型，并设置过期时间。
+     * 3. 同端新登录时，脚本取出并清除该端会话中的旧连接 ID，只读
+     * {@code USER_CLUSTER_MAPPING_KEY} 查找旧节点。路由里的连接 ID 一致时，才向旧节点发布顶号通知。
+     * 刷新 Token 时保留连接 ID。新连接的路由由 im-server 在 WebSocket 握手完成后登记。
+     * 4. 脚本返回 1 表示操作成功。
+     */
     private void updateDeviceTokens(Long userId, String deviceId, String expectedRefresh,
                                     String access, String refresh, String profile, boolean replaceConnection) {
         List<String> keys = List.of(deviceTokenKey(userId, deviceId),
